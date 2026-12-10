@@ -1,10 +1,10 @@
 -- Monitor.app (System Monitor) controller (Kahlua Lua 5.5)
--- Genuine elementary Pantheon 2-mode System Monitor adapted natively for Groudon OS.
--- Strict Honesty Invariant: zero fabricated CPU/RAM percentages, 100% native Groudon telemetry.
+-- Genuine elementary Pantheon 2-mode System Monitor adapted natively for Ruby OS.
+-- Strict Honesty Invariant: zero fabricated CPU/RAM percentages, 100% native Ruby telemetry.
 -- Uses strictly Kahlua's freestanding stdlib subset and Milotic's ui_* / fs_* host bindings.
 
 local PAGES = { "view-processes", "view-system" }
-local DEFAULT_VOLUME_BLOCKS = 4096 -- 16 MiB default GFS volume (4 KiB blocks)
+local DEFAULT_VOLUME_BLOCKS = 4096 -- 16 MiB default GeodeFS (GFS) volume (4 KiB blocks)
 local GFS_HEADER_BLOCKS = 4        -- Superblock 0, Superblock 1, RootBlock, AllocBlock
 local MAX_SCAN_DIRS = 64
 
@@ -12,8 +12,8 @@ local MOD_SHIFT = 1
 local MOD_CTRL = 4
 local MOD_ALT = 8
 
-local KAHLUA_ISOLATION_DESC = "Independent Proc, VmSpace, Job quota & 1 MiB Kahlua heap; shares only immutable RO milotic.gex code pages (0 RWX)."
-local NATIVE_ISOLATION_DESC = "Independent Proc, VmSpace, Job quota & strict W^X GEX1 executable image (0 RWX pages, zero ambient root)."
+local KAHLUA_ISOLATION_DESC = "Independent Proc, VmSpace, Job quota & 1 MiB Kahlua heap; shares only immutable RO milotic.exe code pages (0 RWX)."
+local NATIVE_ISOLATION_DESC = "Independent Proc, VmSpace, Job quota & strict W^X EXE1 executable image (0 RWX pages, zero ambient root)."
 
 local BASE_CAPABILITIES = {
     { slot = "Slot 3 · H_APP_WINDOW", tag = "IPC" },
@@ -24,11 +24,11 @@ local BASE_CAPABILITIES = {
 
 local SEC_PILL_IDS = { "sec-pill-1", "sec-pill-2", "sec-pill-3", "sec-pill-4" }
 
--- Canonical Rayquaza /Applications/*.app metadata registry (verified against user/apps/*/app.toml)
+-- Canonical Emerald /Applications/*.app metadata registry (verified against user/apps/*/app.toml)
 local KNOWN_APPS = {
     ["calculator.app"] = {
         display_name = "Calculator",
-        identifier = "groudon.calculator",
+        identifier = "ruby.calculator",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -37,16 +37,16 @@ local KNOWN_APPS = {
     },
     ["code.app"] = {
         display_name = "Code",
-        identifier = "groudon.code",
-        runtime_label = "Native GEX1",
-        isolation_badge = "Native GEX1",
+        identifier = "ruby.code",
+        runtime_label = "Native EXE1",
+        isolation_badge = "Native EXE1",
         isolation_desc = NATIVE_ISOLATION_DESC,
         icon = "accessories-text-editor",
         extra_caps = { "storage_folder" },
     },
     ["files.app"] = {
         display_name = "Files",
-        identifier = "groudon.files",
+        identifier = "ruby.files",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -55,7 +55,7 @@ local KNOWN_APPS = {
     },
     ["imageviewer.app"] = {
         display_name = "Image Viewer",
-        identifier = "groudon.viewer",
+        identifier = "ruby.viewer",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -64,7 +64,7 @@ local KNOWN_APPS = {
     },
     ["monitor.app"] = {
         display_name = "System Monitor",
-        identifier = "groudon.monitor",
+        identifier = "ruby.monitor",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -73,7 +73,7 @@ local KNOWN_APPS = {
     },
     ["onboarding.app"] = {
         display_name = "Welcome",
-        identifier = "groudon.onboarding",
+        identifier = "ruby.onboarding",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -82,7 +82,7 @@ local KNOWN_APPS = {
     },
     ["settings.app"] = {
         display_name = "Settings",
-        identifier = "groudon.settings",
+        identifier = "ruby.settings",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -91,7 +91,7 @@ local KNOWN_APPS = {
     },
     ["showcase.app"] = {
         display_name = "Showcase",
-        identifier = "groudon.showcase",
+        identifier = "ruby.showcase",
         runtime_label = "Kahlua 5.5",
         isolation_badge = "Isolated Kahlua VM",
         isolation_desc = KAHLUA_ISOLATION_DESC,
@@ -100,9 +100,9 @@ local KNOWN_APPS = {
     },
     ["terminal.app"] = {
         display_name = "Terminal",
-        identifier = "groudon.terminal",
-        runtime_label = "Native GEX1",
-        isolation_badge = "Native GEX1",
+        identifier = "ruby.terminal",
+        runtime_label = "Native EXE1",
+        isolation_badge = "Native EXE1",
         isolation_desc = NATIVE_ISOLATION_DESC,
         icon = "utilities-terminal",
         extra_caps = { "console_stream" },
@@ -141,7 +141,7 @@ local last_hw = {
     ram_mib = 256,
     arch = "x86_64",
     version = "0.1.0",
-    summary = "Groudon OS 0.1.0",
+    summary = "Ruby OS 0.1.0",
     scale_q16 = 65536,
     theme = 0,
     accent = 0,
@@ -356,7 +356,7 @@ local function build_app_record(bundle_name, size_bytes, live_discovered)
     local key = string.lower(bundle_name)
     local meta = KNOWN_APPS[key]
     local display_name = strip_app_suffix(bundle_name)
-    local identifier = "groudon.app." .. slugify(display_name)
+    local identifier = "ruby.app." .. slugify(display_name)
     local runtime_label = "Kahlua 5.5"
     local isolation_badge = "Isolated Kahlua VM"
     local isolation_desc = KAHLUA_ISOLATION_DESC
@@ -406,7 +406,7 @@ local function build_app_record(bundle_name, size_bytes, live_discovered)
         identifier = identifier,
         runtime_label = runtime_label,
         runtime_low = string.lower(runtime_label),
-        is_native = (runtime_label == "Native GEX1"),
+        is_native = (runtime_label == "Native EXE1"),
         isolation_badge = isolation_badge,
         isolation_desc = isolation_desc,
         icon = icon,
@@ -472,7 +472,7 @@ local function refresh_hardware()
     local ram_mib = 256
     local arch = "x86_64"
     local version = "0.1.0"
-    local summary = "Groudon OS 0.1.0"
+    local summary = "Ruby OS 0.1.0"
     local scale_q16 = 65536
     local theme = 0
     local accent = 0
@@ -515,16 +515,16 @@ local function refresh_hardware()
     ui_set_text("cpu-idle-val", "Port-Blocked · 0%")
     ui_set_text("cpu-scale-val", scale_str)
     ui_set_text("cpu-sched-val", "Job-Fair SMP")
-    ui_set_text("cpu-summary", "Live GroudonSysPage · " .. arch .. " · " .. tostring(cores) .. core_noun .. " online")
+    ui_set_text("cpu-summary", "Live RubySysPage · " .. arch .. " · " .. tostring(cores) .. core_noun .. " online")
 
     -- System Card 2: Memory
     ui_set_text("ram-badge", tostring(ram_mib) .. " MiB")
     ui_set_text("ram-val", tostring(ram_mib) .. " MiB")
     ui_set_text("ram-frames-lbl", frames_str .. " × 4 KiB frames")
-    ui_set_text("ram-summary", "Physical RAM reported by GroudonSysPage (" .. frames_str .. " frames)")
+    ui_set_text("ram-summary", "Physical RAM reported by RubySysPage (" .. frames_str .. " frames)")
 
     -- System Card 4: Stack Header
-    ui_set_text("os-ver-badge", "Groudon " .. version)
+    ui_set_text("os-ver-badge", "Ruby " .. version)
     ui_set_text("sys-banner-line", summary)
 
     -- Bottom Statusbar (Processes view)
@@ -985,7 +985,7 @@ local function render_process_list()
         })
 
         if rnid ~= nil then
-            -- Col 1: 24pt GVEC Icon + Friendly Name + Monospace Path & Size
+            -- Col 1: 24pt VEX Icon + Friendly Name + Monospace Path & Size
             local name_cell = ui_add(rnid, {
                 tag = "box",
                 class = "row-name-cell",
@@ -1155,7 +1155,7 @@ local function build_system_summary_text()
     if last_hw.cores == 1 then
         core_noun = " core"
     end
-    return "Groudon OS " .. last_hw.version .. " (" .. last_hw.arch .. ") · " ..
+    return "Ruby OS " .. last_hw.version .. " (" .. last_hw.arch .. ") · " ..
         tostring(last_hw.cores) .. core_noun .. " · " ..
         tostring(last_hw.ram_mib) .. " MiB RAM · " ..
         "GFS " .. format_bytes(last_gfs.used_bytes) .. " (" .. last_gfs.pct_str .. ", " ..
@@ -1359,8 +1359,8 @@ function on_menu_action(item_id)
         ui_show_toast("Copied system summary")
     elseif item_id == "about" then
         ui_show_dialog({
-            title = "System Monitor for Groudon OS",
-            body = build_system_summary_text() .. "\nStrict W^X GEX1 • Isolated Per-App Jobs • Zero Ambient Root • 0% Idle CPU.",
+            title = "System Monitor for Ruby OS",
+            body = build_system_summary_text() .. "\nStrict W^X EXE1 • Isolated Per-App Jobs • Zero Ambient Root • 0% Idle CPU.",
             icon = "dialog-information",
             cancel_label = "Close",
             confirm_label = "Copy Summary",

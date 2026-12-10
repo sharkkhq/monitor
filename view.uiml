@@ -54,7 +54,7 @@
                                 <box class="insp-meta-row">
                                     <box class="insp-meta-chip">
                                         <label class="micro-label">IDENTIFIER</label>
-                                        <label id="insp-id" class="insp-pill monospace">groudon.monitor</label>
+                                        <label id="insp-id" class="insp-pill monospace">ruby.monitor</label>
                                     </box>
                                     <box class="insp-meta-chip">
                                         <label class="micro-label">RUNTIME</label>
@@ -74,7 +74,7 @@
                                         <icon name="security-high-symbolic" size="14"/>
                                         <label id="insp-iso-badge" class="iso-badge">Isolated Kahlua VM</label>
                                     </box>
-                                    <label id="insp-isolation" class="insp-desc">Independent Proc, VmSpace, Job quota &amp; 1 MiB Kahlua heap; shares only immutable RO milotic.gex code pages (0 RWX).</label>
+                                    <label id="insp-isolation" class="insp-desc">Independent Proc, VmSpace, Job quota &amp; 1 MiB Kahlua heap; shares only immutable RO milotic.exe code pages (0 RWX).</label>
                                 </box>
 
                                 <box class="separator"/>
@@ -158,7 +158,7 @@
                                 </box>
                             </grid>
 
-                            <label id="cpu-summary" class="caption card-footer">Live GroudonSysPage telemetry</label>
+                            <label id="cpu-summary" class="caption card-footer">Live RubySysPage telemetry</label>
                         </box>
 
                         <!-- Card 2: Memory (Top-Right) -->
@@ -190,7 +190,7 @@
                                 </box>
                                 <box class="meta-tile">
                                     <label class="micro-label">SHARED CODE</label>
-                                    <label class="meta-val">RO milotic.gex</label>
+                                    <label class="meta-val">RO milotic.exe</label>
                                 </box>
                                 <box class="meta-tile">
                                     <label class="micro-label">ADMISSION</label>
@@ -198,16 +198,16 @@
                                 </box>
                             </grid>
 
-                            <label id="ram-summary" class="caption card-footer">Physical RAM reported by GroudonSysPage</label>
+                            <label id="ram-summary" class="caption card-footer">Physical RAM reported by RubySysPage</label>
                         </box>
 
-                        <!-- Card 3: GFS Copy-on-Write Storage (Bottom-Left) -->
+                        <!-- Card 3: GeodeFS (GFS) Copy-on-Write Storage (Bottom-Left) -->
                         <box class="card sys-card">
                             <box class="row between">
                                 <box class="row tight">
                                     <icon name="drive-harddisk-symbolic" size="20"/>
                                     <box class="tight-col">
-                                        <label class="card-title">GFS Storage</label>
+                                        <label class="card-title">GeodeFS Storage</label>
                                         <label id="gfs-subtitle" class="caption">Scanning GFS volume...</label>
                                     </box>
                                 </box>
@@ -245,19 +245,19 @@
                         <box class="card sys-card">
                             <box class="row between">
                                 <box class="row tight">
-                                    <vector src="icon.gvec" width="28" height="28"/>
+                                    <vector src="icon.vex" width="28" height="28"/>
                                     <box class="tight-col">
                                         <label class="card-title">Kernel &amp; Desktop Stack</label>
-                                        <label id="sys-banner-line" class="caption">Groudon OS 0.1.0</label>
+                                        <label id="sys-banner-line" class="caption">Ruby OS 0.1.0</label>
                                     </box>
                                 </box>
-                                <label id="os-ver-badge" class="badge">Groudon 0.1.0</label>
+                                <label id="os-ver-badge" class="badge">Ruby 0.1.0</label>
                             </box>
 
                             <box class="stack-list">
                                 <box class="stack-row">
                                     <box class="tight-col grow-col">
-                                        <label class="stack-name">Groudon Kernel</label>
+                                        <label class="stack-name">Ruby Kernel</label>
                                         <label class="caption">Monolithic Kyogre .asm (&lt;= 30K LOC)</label>
                                     </box>
                                     <label class="stack-badge">L0–L5 DAG</label>
@@ -302,8 +302,8 @@
 
                                 <box class="stack-row">
                                     <box class="tight-col grow-col">
-                                        <label class="stack-name">GVEC v1</label>
-                                        <label class="caption">12-bit linear-light vector &amp; GVP2 icons</label>
+                                        <label class="stack-name">VEX v1</label>
+                                        <label class="caption">12-bit linear-light vector &amp; VPK2 icons</label>
                                     </box>
                                     <label class="stack-badge">Linear-Light</label>
                                 </box>
