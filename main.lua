@@ -2396,7 +2396,7 @@ function on_open_menu()
     table.insert(items, { id = "copy_summary",     label = "Copy System Summary",  icon = "edit-copy-symbolic" })
     table.insert(items, { id = "about",            label = "About System Monitor", icon = "dialog-information-symbolic" })
 
-    ui_show_menu("btn-menu", items, "on_menu_action")
+    ui_show_menu("btn-menu", items, "on_menu_action", { placement = "bottom-end", offset = { 0, 4 } })
 end
 
 function on_menu_action(item_id)
