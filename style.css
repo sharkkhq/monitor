@@ -160,16 +160,27 @@
     background: @hover-tint;
 }
 
+.proc-row.row-odd:hover {
+    background: @active-tint;
+}
+
 .proc-row:checked {
     background: @accent-bg;
     color: @accent-text;
     border: 1pt @accent-border;
 }
 
-.proc-row.row-selected {
+.proc-row.row-selected,
+.proc-row.row-selected:hover {
     background: @accent-bg;
     color: @accent-text;
     border: 1pt @accent-border;
+}
+
+.proc-row.row-selected:backdrop {
+    background: @hover-tint;
+    color: @text-backdrop;
+    border: 1pt @border-subtle;
 }
 
 .row-name-cell {
@@ -215,7 +226,7 @@
 .runtime-pill {
     padding: 2pt 8pt;
     border-radius: 10pt;
-    background: @window-bg;
+    background: @sidebar-bg;
     border: 1pt @border-subtle;
     color: @text-primary;
     font-size: 11pt;
@@ -404,7 +415,7 @@
     shrink: 0;
     padding: 10pt 12pt;
     gap: 8pt;
-    background: @window-bg;
+    background: @sidebar-bg;
     border-top: 1pt @border-subtle;
 }
 
@@ -453,16 +464,29 @@
     color: @text-primary;
 }
 
-.info-toggle-btn {
+button.flat.info-toggle-btn {
     height: 22pt;
     min-height: 22pt;
     padding: 2pt 8pt;
+    border: 1pt transparent;
     font-size: 11pt;
     font-weight: medium;
     border-radius: 4pt;
 }
 
-.info-toggle-btn.info-active {
+button.flat.info-toggle-btn:hover {
+    background: @hover-tint;
+    border: 1pt transparent;
+}
+
+button.flat.info-toggle-btn:active {
+    background: @active-tint;
+    border: 1pt transparent;
+}
+
+button.flat.info-toggle-btn.info-active,
+button.flat.info-toggle-btn.info-active:hover,
+button.flat.info-toggle-btn.info-active:active {
     background: @accent-bg;
     color: @accent-text;
     border: 1pt @accent-border;
