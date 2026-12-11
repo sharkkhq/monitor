@@ -1,38 +1,51 @@
-<window id="monitor-window" title="System Monitor" width="800" height="640" min-width="640" min-height="460">
+<window id="monitor-window" title="System Monitor" width="920" height="680" min-width="720" min-height="500">
     <header-bar>
-        <search-field id="proc-search" slot="start" class="header-search" value="" placeholder="Search apps or capabilities..." on-input="on_search_input" on-submit="on_search_submit"/>
-        <mode-buttons id="mon-tabs" slot="center" items="Processes|System" selected="0" on-change="on_tab_change"/>
-        <button id="btn-refresh" slot="end" class="flat tool-btn" icon="view-refresh-symbolic" tooltip="Refresh Telemetry (F5)" on-click="on_refresh"/>
+        <search-field id="proc-search" slot="start" class="header-search" value="" placeholder="Search processes or PID..." on-input="on_search_input" on-submit="on_search_submit"/>
+        <mode-buttons id="mon-tabs" slot="center" items="Processes|Resources" selected="0" on-change="on_tab_change"/>
+        <button id="btn-pause" slot="end" class="flat tool-btn" icon="media-playback-pause-symbolic" tooltip="Pause Live Updates (Space)" on-click="on_toggle_pause"/>
+        <button id="btn-refresh" slot="end" class="flat tool-btn" icon="view-refresh-symbolic" tooltip="Refresh Now (F5)" on-click="on_refresh"/>
         <button id="btn-menu" slot="end" class="flat tool-btn" icon="open-menu-symbolic" tooltip="Monitor Menu (F10)" on-click="on_open_menu"/>
     </header-bar>
 
     <overlay>
         <stack id="mon-stack" active="view-processes">
-            <!-- View 1: Processes & Isolated Applications Workspace -->
-            <box id="view-processes" class="proc-page">
-                <split-pane id="proc-split" position="500">
-                    <!-- Leading Pane: Sortable 3-Column Table -->
+            <!-- Tab 1: Processes (Elementary Monitor 2-Pane Split Layout, 100% Live Kernel Processes) -->
+            <box id="view-processes" class="page-root">
+                <split-pane id="proc-split" position="612">
+                    <!-- Leading Pane: Sortable 6-Column Live Process Table -->
                     <box id="proc-table-pane" class="table-pane">
                         <box class="table-header">
-                            <box id="sort-name" class="row tight clickable col-hdr col-name sort-active" on-click="on_sort_name">
-                                <label id="sort-lbl-name" class="caption sort-active">Name</label>
-                                <icon id="sort-ico-name" name="pan-up-symbolic" size="12"/>
+                            <box id="sort-name" class="row tight clickable col-hdr col-name" on-click="on_sort_name">
+                                <label id="sort-lbl-name" class="caption">Name</label>
+                                <icon id="sort-ico-name" class="hidden" name="pan-up-symbolic" size="12"/>
                             </box>
-                            <box id="sort-runtime" class="row tight clickable col-hdr col-runtime" on-click="on_sort_runtime">
-                                <label id="sort-lbl-runtime" class="caption">Runtime</label>
-                                <icon id="sort-ico-runtime" class="hidden" name="pan-up-symbolic" size="12"/>
+                            <box id="sort-pid" class="row tight clickable col-hdr col-pid" on-click="on_sort_pid">
+                                <label id="sort-lbl-pid" class="caption">PID</label>
+                                <icon id="sort-ico-pid" class="hidden" name="pan-up-symbolic" size="12"/>
                             </box>
-                            <box id="sort-caps" class="row tight clickable col-hdr col-caps" on-click="on_sort_caps">
-                                <label id="sort-lbl-caps" class="caption">Capabilities</label>
-                                <icon id="sort-ico-caps" class="hidden" name="pan-up-symbolic" size="12"/>
+                            <box id="sort-cpu" class="row tight clickable col-hdr col-cpu sort-active" on-click="on_sort_cpu">
+                                <label id="sort-lbl-cpu" class="caption sort-active">CPU</label>
+                                <icon id="sort-ico-cpu" name="pan-down-symbolic" size="12"/>
+                            </box>
+                            <box id="sort-mem" class="row tight clickable col-hdr col-mem" on-click="on_sort_mem">
+                                <label id="sort-lbl-mem" class="caption">Memory</label>
+                                <icon id="sort-ico-mem" class="hidden" name="pan-down-symbolic" size="12"/>
+                            </box>
+                            <box id="sort-threads" class="row tight clickable col-hdr col-threads" on-click="on_sort_threads">
+                                <label id="sort-lbl-threads" class="caption">Threads</label>
+                                <icon id="sort-ico-threads" class="hidden" name="pan-down-symbolic" size="12"/>
+                            </box>
+                            <box id="sort-state" class="row tight clickable col-hdr col-state" on-click="on_sort_state">
+                                <label id="sort-lbl-state" class="caption">State</label>
+                                <icon id="sort-ico-state" class="hidden" name="pan-up-symbolic" size="12"/>
                             </box>
                         </box>
 
                         <scroll-view id="proc-scroll" class="view">
                             <box id="proc-empty" class="empty-state hidden">
-                                <icon name="edit-find-symbolic" size="48" class="empty-icon"/>
-                                <label class="title-3">No Matching Applications</label>
-                                <label id="proc-empty-desc" class="caption empty-desc">No bundles match your search query.</label>
+                                <icon name="edit-find-symbolic" size="48"/>
+                                <label id="proc-empty-title" class="title-3">No Matching Processes</label>
+                                <label id="proc-empty-desc" class="caption empty-desc">No live kernel processes match your filter.</label>
                                 <button id="btn-clear-search" on-click="on_clear_search">Clear Search</button>
                             </box>
                             <list-box id="proc-list" class="proc-list"/>
@@ -40,299 +53,610 @@
                     </box>
 
                     <!-- Trailing Pane: Collapsible 300pt Process Inspector Drawer -->
-                    <box id="inspector-pane" class="inspector-pane">
-                        <scroll-view id="inspector-scroll" class="inspector-scroll">
+                    <box id="inspector-pane" class="side-pane">
+                        <scroll-view id="inspector-scroll" class="grow-col">
                             <box class="inspector-body">
                                 <box class="row insp-header">
-                                    <icon id="insp-icon" name="utilities-system-monitor" size="48"/>
-                                    <box class="insp-title-col">
+                                    <icon id="insp-icon" name="utilities-system-monitor" size="40"/>
+                                    <box class="clip-col">
                                         <label id="insp-name" class="insp-title">System Monitor</label>
-                                        <label id="insp-path" class="insp-path monospace">/Applications/Monitor.app</label>
+                                        <label id="insp-sub" class="row-sub monospace">PID — · Job —</label>
                                     </box>
                                 </box>
 
-                                <box class="insp-meta-row">
-                                    <box class="insp-meta-chip">
-                                        <label class="micro-label">IDENTIFIER</label>
-                                        <label id="insp-id" class="insp-pill monospace">ruby.monitor</label>
+                                <box class="detail-card">
+                                    <box class="row between">
+                                        <label class="micro-label">CPU ACTIVITY (60S)</label>
+                                        <label id="insp-graph-pct" class="micro-val mono-num">0.0%</label>
                                     </box>
-                                    <box class="insp-meta-chip">
+                                    <canvas id="insp-cpu-graph" class="insp-graph" height="68"/>
+                                </box>
+
+                                <grid columns="2" gap="6" class="meta-grid">
+                                    <box class="meta-tile">
+                                        <label class="micro-label">CPU %</label>
+                                        <label id="insp-cpu-pct" class="meta-val mono-num">0.0%</label>
+                                    </box>
+                                    <box class="meta-tile">
+                                        <label class="micro-label">CPU TIME</label>
+                                        <label id="insp-cpu-time" class="meta-val mono-num">00:00.0</label>
+                                    </box>
+                                    <box class="meta-tile">
+                                        <label class="micro-label">MEMORY</label>
+                                        <label id="insp-mem" class="meta-val mono-num">0 B</label>
+                                    </box>
+                                    <box class="meta-tile">
+                                        <label class="micro-label">JOB QUOTA</label>
+                                        <label id="insp-quota" class="meta-val mono-num">Unlimited</label>
+                                    </box>
+                                    <box class="meta-tile">
+                                        <label class="micro-label">HANDLES</label>
+                                        <label id="insp-handles" class="meta-val mono-num">0 / 128</label>
+                                    </box>
+                                    <box class="meta-tile">
+                                        <label class="micro-label">VMAS</label>
+                                        <label id="insp-vmas" class="meta-val mono-num">0</label>
+                                    </box>
+                                </grid>
+
+                                <box class="separator"/>
+
+                                <box class="vcol-sm">
+                                    <label class="micro-heading">SECURITY &amp; ISOLATION</label>
+                                    <grid columns="2" gap="6" class="meta-grid">
+                                        <box class="meta-tile">
+                                            <label class="micro-label">STATUS</label>
+                                            <label id="insp-status" class="meta-val">Port-Blocked · 0%</label>
+                                        </box>
+                                        <box class="meta-tile">
+                                            <label class="micro-label">MEMORY W^X</label>
+                                            <label id="insp-wx" class="meta-val">0 RWX Pages</label>
+                                        </box>
+                                    </grid>
+                                    <label id="insp-role-desc" class="insp-desc">Independent Proc, VmSpace, Job quota &amp; capability handle table.</label>
+                                </box>
+
+                                <box id="insp-app-section" class="vcol-sm hidden">
+                                    <box class="separator"/>
+                                    <label class="micro-heading">APPLICATION BUNDLE</label>
+                                    <box class="meta-tile">
+                                        <label class="micro-label">BUNDLE PATH</label>
+                                        <label id="insp-bundle-path" class="meta-val monospace">—</label>
+                                    </box>
+                                    <box class="meta-tile">
                                         <label class="micro-label">RUNTIME</label>
-                                        <label id="insp-runtime" class="insp-pill">Kahlua 5.5</label>
+                                        <label id="insp-runtime" class="meta-val">—</label>
                                     </box>
-                                    <box class="insp-meta-chip">
-                                        <label class="micro-label">BUNDLE SIZE</label>
-                                        <label id="insp-size" class="insp-pill mono-num">—</label>
-                                    </box>
-                                </box>
-
-                                <box class="separator"/>
-
-                                <box class="insp-section">
-                                    <label class="micro-heading">ISOLATION MODEL</label>
-                                    <box class="row tight">
-                                        <icon name="security-high-symbolic" size="14"/>
-                                        <label id="insp-iso-badge" class="iso-badge">Isolated Kahlua VM</label>
-                                    </box>
-                                    <label id="insp-isolation" class="insp-desc">Independent Proc, VmSpace, Job quota &amp; 1 MiB Kahlua heap; shares only immutable RO milotic.exe code pages (0 RWX).</label>
-                                </box>
-
-                                <box class="separator"/>
-
-                                <box class="insp-section">
                                     <label class="micro-heading">GRANTED CAPABILITIES</label>
-                                    <box id="insp-caps-list" class="insp-caps-list"/>
+                                    <box id="insp-caps-list" class="vcol-xs"/>
                                 </box>
                             </box>
                         </scroll-view>
 
                         <box class="inspector-footer">
-                            <button id="btn-copy-path" class="compact-btn" icon="edit-copy-symbolic" tooltip="Copy Bundle Path" on-click="on_copy_selected_path">Copy Path</button>
-                            <button id="btn-launch-selected" class="suggested launch-btn" icon="system-run-symbolic" tooltip="Launch Isolated App Instance (Enter)" on-click="on_launch_selected">Launch</button>
+                            <button id="btn-copy-details" class="compact-btn" icon="edit-copy-symbolic" tooltip="Copy Process Telemetry" on-click="on_copy_selected_details">Copy Details</button>
+                            <button id="btn-launch-selected" class="suggested launch-btn" icon="system-run-symbolic" tooltip="Launch Isolated App Instance (Enter)" disabled="true" on-click="on_launch_selected">Launch</button>
                         </box>
                     </box>
                 </split-pane>
 
-                <!-- Bottom 30pt Summary Statusbar (Processes view only) -->
+                <!-- Bottom 30pt Summary Statusbar (Processes tab only) -->
                 <box id="proc-statusbar" class="proc-statusbar">
                     <box class="row sb-metrics">
-                        <box class="row sb-item">
+                        <box class="row tight">
                             <icon name="computer-symbolic" size="14"/>
-                            <label id="sb-cpu" class="sb-val mono-num">1 Core · x86_64</label>
+                            <label id="sb-cpu" class="sb-val mono-num">CPU 0.0% · 1 Core</label>
                         </box>
-                        <box class="row sb-item">
+                        <box class="row tight">
                             <icon name="applications-system-symbolic" size="14"/>
-                            <label id="sb-ram" class="sb-val mono-num">256 MiB</label>
+                            <label id="sb-ram" class="sb-val mono-num">RAM 0 / 256 MiB (0.0%)</label>
                         </box>
-                        <box class="row sb-item">
+                        <box class="row tight">
                             <icon name="drive-harddisk-symbolic" size="14"/>
-                            <label id="sb-gfs" class="sb-val mono-num">GFS 0.0% / 16 MiB</label>
+                            <label id="sb-disk" class="sb-val mono-num">Disk 0 B/s</label>
                         </box>
-                        <box class="row sb-item">
+                        <box class="row tight">
+                            <icon name="network-wired-symbolic" size="14"/>
+                            <label id="sb-net" class="sb-val mono-num">Net 0 B/s</label>
+                        </box>
+                        <box class="row tight">
                             <icon name="application-x-executable-symbolic" size="14"/>
-                            <label id="sb-apps" class="sb-val mono-num">0 Apps</label>
+                            <label id="sb-procs" class="sb-val mono-num">0 Procs · 0 Threads</label>
                         </box>
                     </box>
                     <button id="btn-toggle-info" class="flat info-toggle-btn info-active" icon="pane-hide-symbolic" tooltip="Show or Hide Inspector Drawer (Ctrl+I)" on-click="on_toggle_inspector">Info</button>
                 </box>
             </box>
 
-            <!-- View 2: System & Hardware Resources 2x2 Pantheon Card Grid -->
-            <scroll-view id="view-system">
-                <box class="sys-content">
-                    <grid columns="2" gap="12" class="sys-grid">
-                        <!-- Card 1: Processor (Top-Left) -->
-                        <box class="card sys-card">
-                            <box class="row between">
-                                <box class="row tight">
-                                    <icon name="computer-symbolic" size="20"/>
-                                    <box class="tight-col">
-                                        <label class="card-title">Processor</label>
-                                        <label class="caption">Job-Fair SMP Scheduler</label>
+            <!-- Tab 2: Resources (Elementary Sidebar + Windows Task Manager Performance Workspace) -->
+            <box id="view-resources" class="page-root">
+                <split-pane id="res-split" position="224">
+                    <!-- Left Resource Selector Sidebar (224pt) -->
+                    <box class="side-pane">
+                        <scroll-view class="grow-col">
+                            <box class="res-sidebar">
+                                <box id="res-nav-cpu" class="res-nav-card res-nav-active" on-click="on_res_nav_cpu">
+                                    <canvas id="spark-cpu" class="spark-canvas" width="56" height="38"/>
+                                    <box class="clip-col">
+                                        <label class="res-nav-title">CPU</label>
+                                        <label id="nav-cpu-1" class="res-nav-val mono-num">0.0%</label>
+                                        <label id="nav-cpu-2" class="row-sub">1 Core · x86_64</label>
                                     </box>
                                 </box>
-                                <label id="cpu-arch-badge" class="badge monospace">x86_64</label>
+
+                                <box id="res-nav-mem" class="res-nav-card" on-click="on_res_nav_mem">
+                                    <canvas id="spark-mem" class="spark-canvas" width="56" height="38"/>
+                                    <box class="clip-col">
+                                        <label class="res-nav-title">Memory</label>
+                                        <label id="nav-mem-1" class="res-nav-val mono-num">0 / 256 MiB</label>
+                                        <label id="nav-mem-2" class="row-sub">0.0% In Use</label>
+                                    </box>
+                                </box>
+
+                                <box id="res-nav-storage" class="res-nav-card" on-click="on_res_nav_storage">
+                                    <canvas id="spark-storage" class="spark-canvas" width="56" height="38"/>
+                                    <box class="clip-col">
+                                        <label class="res-nav-title">Storage &amp; GFS</label>
+                                        <label id="nav-disk-1" class="res-nav-val mono-num">0 B/s</label>
+                                        <label id="nav-disk-2" class="row-sub">GFS 0.0% · 16 MiB</label>
+                                    </box>
+                                </box>
+
+                                <box id="res-nav-net" class="res-nav-card" on-click="on_res_nav_net">
+                                    <canvas id="spark-net" class="spark-canvas" width="56" height="38"/>
+                                    <box class="clip-col">
+                                        <label class="res-nav-title">Network</label>
+                                        <label id="nav-net-1" class="res-nav-val mono-num">0 B/s</label>
+                                        <label id="nav-net-2" class="row-sub">RX 0 · TX 0 B/s</label>
+                                    </box>
+                                </box>
+
+                                <box id="res-nav-display" class="res-nav-card" on-click="on_res_nav_display">
+                                    <canvas id="spark-display" class="spark-canvas" width="56" height="38"/>
+                                    <box class="clip-col">
+                                        <label class="res-nav-title">Display &amp; GPU</label>
+                                        <label id="nav-disp-1" class="res-nav-val mono-num">—</label>
+                                        <label id="nav-disp-2" class="row-sub">1.0x Retina</label>
+                                    </box>
+                                </box>
                             </box>
+                        </scroll-view>
 
-                            <box class="row between metric-row">
-                                <label id="cpu-cores-val" class="metric-big mono-num">1 Core</label>
-                                <label class="caption">Online SMP CPUs</label>
-                            </box>
-
-                            <grid columns="2" gap="8" class="meta-grid">
-                                <box class="meta-tile">
-                                    <label class="micro-label">ARCHITECTURE</label>
-                                    <label id="cpu-arch-val" class="meta-val monospace">x86_64</label>
-                                </box>
-                                <box class="meta-tile">
-                                    <label class="micro-label">IDLE POSTURE</label>
-                                    <label id="cpu-idle-val" class="meta-val">Port-Blocked · 0%</label>
-                                </box>
-                                <box class="meta-tile">
-                                    <label class="micro-label">DISPLAY SCALE</label>
-                                    <label id="cpu-scale-val" class="meta-val mono-num">1.0x</label>
-                                </box>
-                                <box class="meta-tile">
-                                    <label class="micro-label">SCHEDULER</label>
-                                    <label id="cpu-sched-val" class="meta-val">Job-Fair SMP</label>
-                                </box>
-                            </grid>
-
-                            <label id="cpu-summary" class="caption card-footer">Live RubySysPage telemetry</label>
+                        <box class="res-sidebar-footer">
+                            <label id="res-sample-status" class="caption">Live · Normal (1s)</label>
                         </box>
+                    </box>
 
-                        <!-- Card 2: Memory (Top-Right) -->
-                        <box class="card sys-card">
-                            <box class="row between">
-                                <box class="row tight">
-                                    <icon name="applications-system-symbolic" size="20"/>
-                                    <box class="tight-col">
-                                        <label class="card-title">Memory</label>
-                                        <label class="caption">Strict W^X VmSpace Paging</label>
+                    <!-- Right Main Resource Detail Stack (5 Rich Views) -->
+                    <scroll-view id="res-detail-scroll" class="grow-col">
+                        <stack id="res-stack" active="res-cpu">
+                            <!-- Detail 1: CPU Performance & Deep Kernel Telemetry -->
+                            <box id="res-cpu" class="res-detail">
+                                <box class="row between res-header">
+                                    <box class="row tight">
+                                        <icon name="computer-symbolic" size="22"/>
+                                        <box class="tight-col">
+                                            <label class="res-title">CPU</label>
+                                            <label id="cpu-subtitle" class="caption">Job-Fair SMP Scheduler · Tickless Idle</label>
+                                        </box>
+                                    </box>
+                                    <box class="row tight">
+                                        <label id="cpu-arch-badge" class="badge monospace">x86_64 · 1 Core</label>
+                                        <mode-buttons id="cpu-view-mode" items="Overall|Logical Cores" selected="0" on-change="on_cpu_view_change"/>
                                     </box>
                                 </box>
-                                <label id="ram-badge" class="badge mono-num">256 MiB</label>
+
+                                <stack id="cpu-graph-stack" active="cpu-overall-pane">
+                                    <box id="cpu-overall-pane" class="detail-card">
+                                        <canvas id="cpu-hero-graph" class="hero-canvas" height="200"/>
+                                    </box>
+
+                                    <box id="cpu-cores-pane" class="vcol-sm">
+                                        <grid id="cpu-cores-grid" columns="2" gap="8" class="meta-grid">
+                                            <box id="cpu-core-card-0" class="card core-card">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 0</label>
+                                                    <label id="cpu-core-pct-0" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-0" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-0" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-1" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 1</label>
+                                                    <label id="cpu-core-pct-1" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-1" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-1" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-2" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 2</label>
+                                                    <label id="cpu-core-pct-2" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-2" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-2" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-3" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 3</label>
+                                                    <label id="cpu-core-pct-3" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-3" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-3" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-4" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 4</label>
+                                                    <label id="cpu-core-pct-4" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-4" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-4" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-5" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 5</label>
+                                                    <label id="cpu-core-pct-5" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-5" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-5" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-6" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 6</label>
+                                                    <label id="cpu-core-pct-6" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-6" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-6" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                            <box id="cpu-core-card-7" class="card core-card hidden">
+                                                <box class="row between">
+                                                    <label class="micro-val">Core 7</label>
+                                                    <label id="cpu-core-pct-7" class="micro-val mono-num">0.0%</label>
+                                                </box>
+                                                <canvas id="cpu-core-graph-7" class="core-canvas" height="72"/>
+                                                <label id="cpu-core-sw-7" class="caption mono-num">0 sw/s</label>
+                                            </box>
+                                        </grid>
+                                    </box>
+                                </stack>
+
+                                <grid columns="3" gap="8" class="tel-grid-3">
+                                    <box class="stat-tile">
+                                        <label class="micro-label">UTILIZATION</label>
+                                        <label id="cpu-util-val" class="stat-big mono-num">0.0%</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">IDLE TIME</label>
+                                        <label id="cpu-idle-val" class="stat-big mono-num">100.0%</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">UPTIME</label>
+                                        <label id="cpu-uptime-val" class="stat-big mono-num">00:00:00</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">ONLINE CORES</label>
+                                        <label id="cpu-cores-val" class="meta-val mono-num">1 Core</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">PROCESSES</label>
+                                        <label id="cpu-procs-val" class="meta-val mono-num">0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">THREADS (RUN / BLK)</label>
+                                        <label id="cpu-threads-val" class="meta-val mono-num">0 (0 / 0)</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">ACTIVE JOBS</label>
+                                        <label id="cpu-jobs-val" class="meta-val mono-num">0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">OPEN HANDLES</label>
+                                        <label id="cpu-handles-val" class="meta-val mono-num">0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">CONTEXT SWITCHES/S</label>
+                                        <label id="cpu-ctx-val" class="meta-val mono-num">0/s</label>
+                                        <label id="cpu-ctx-tot" class="caption mono-num">Total 0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">SYSCALLS/S</label>
+                                        <label id="cpu-sys-val" class="meta-val mono-num">0/s</label>
+                                        <label id="cpu-sys-tot" class="caption mono-num">Total 0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">HARDWARE IRQS/S</label>
+                                        <label id="cpu-irq-val" class="meta-val mono-num">0/s</label>
+                                        <label id="cpu-irq-tot" class="caption mono-num">Total 0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">IOMMU &amp; SECURITY</label>
+                                        <label id="cpu-iommu-val" class="meta-val">0 RWX Pages</label>
+                                    </box>
+                                </grid>
                             </box>
 
-                            <box class="row between metric-row">
-                                <label id="ram-val" class="metric-big mono-num">256 MiB</label>
-                                <label id="ram-frames-lbl" class="caption mono-num">65,536 × 4 KiB frames</label>
-                            </box>
+                            <!-- Detail 2: Memory Usage & Composition -->
+                            <box id="res-mem" class="res-detail">
+                                <box class="row between res-header">
+                                    <box class="row tight">
+                                        <icon name="applications-system-symbolic" size="22"/>
+                                        <box class="tight-col">
+                                            <label class="res-title">Memory</label>
+                                            <label class="caption">Strict W^X VmSpace Paging · Zero Overcommit</label>
+                                        </box>
+                                    </box>
+                                    <label id="mem-total-badge" class="badge mono-num">256 MiB Physical</label>
+                                </box>
 
-                            <grid columns="2" gap="8" class="meta-grid">
-                                <box class="meta-tile">
-                                    <label class="micro-label">PAGE SECURITY</label>
-                                    <label class="meta-val">0 RWX Pages</label>
-                                </box>
-                                <box class="meta-tile">
-                                    <label class="micro-label">ISOLATION</label>
-                                    <label class="meta-val">Per-App VmSpace</label>
-                                </box>
-                                <box class="meta-tile">
-                                    <label class="micro-label">SHARED CODE</label>
-                                    <label class="meta-val">RO milotic.exe</label>
-                                </box>
-                                <box class="meta-tile">
-                                    <label class="micro-label">ADMISSION</label>
-                                    <label class="meta-val">Zero Overcommit</label>
-                                </box>
-                            </grid>
-
-                            <label id="ram-summary" class="caption card-footer">Physical RAM reported by RubySysPage</label>
-                        </box>
-
-                        <!-- Card 3: GeodeFS (GFS) Copy-on-Write Storage (Bottom-Left) -->
-                        <box class="card sys-card">
-                            <box class="row between">
-                                <box class="row tight">
-                                    <icon name="drive-harddisk-symbolic" size="20"/>
-                                    <box class="tight-col">
-                                        <label class="card-title">GeodeFS Storage</label>
-                                        <label id="gfs-subtitle" class="caption">Scanning GFS volume...</label>
+                                <box class="detail-card">
+                                    <canvas id="mem-hero-graph" class="hero-canvas-190" height="190"/>
+                                    <box class="row between">
+                                        <label class="caption">Solid: Physical In Use · Dashed: Userspace Committed</label>
+                                        <label id="mem-graph-readout" class="caption mono-num">0 / 256 MiB</label>
                                     </box>
                                 </box>
-                                <label id="gfs-blocks-badge" class="badge mono-num">4 KiB Blocks</label>
+
+                                <box class="detail-card">
+                                    <box class="row between">
+                                        <label class="micro-heading">MEMORY COMPOSITION</label>
+                                        <label id="mem-comp-pct" class="caption mono-num">0.0% In Use</label>
+                                    </box>
+                                    <progress-bar id="mem-bar" class="mem-bar-purple" fraction="0.0"/>
+                                    <grid columns="3" gap="6" class="tel-grid-3">
+                                        <box class="legend-chip">
+                                            <label class="micro-label">IN USE</label>
+                                            <label id="mem-leg-used" class="micro-val mono-num">0 MiB</label>
+                                        </box>
+                                        <box class="legend-chip">
+                                            <label class="micro-label">USER COMMITTED</label>
+                                            <label id="mem-leg-user" class="micro-val mono-num">0 MiB</label>
+                                        </box>
+                                        <box class="legend-chip">
+                                            <label class="micro-label">VMOBJ POOL</label>
+                                            <label id="mem-leg-vmo" class="micro-val mono-num">0 MiB</label>
+                                        </box>
+                                        <box class="legend-chip">
+                                            <label class="micro-label">KERNEL RESERVE</label>
+                                            <label id="mem-leg-kern" class="micro-val mono-num">0 MiB</label>
+                                        </box>
+                                        <box class="legend-chip">
+                                            <label class="micro-label">AVAILABLE</label>
+                                            <label id="mem-leg-avail" class="micro-val mono-num">0 MiB</label>
+                                        </box>
+                                    </grid>
+                                </box>
+
+                                <grid columns="2" gap="8" class="meta-grid">
+                                    <box class="stat-tile">
+                                        <label class="micro-label">IN USE</label>
+                                        <label id="mem-used-val" class="stat-big mono-num">0 MiB</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">AVAILABLE (FREE)</label>
+                                        <label id="mem-free-val" class="stat-big mono-num">0 MiB</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">ADMISSIBLE BUDGET</label>
+                                        <label id="mem-admissible-val" class="meta-val mono-num">0 MiB</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">KERNEL RESERVE</label>
+                                        <label id="mem-kernel-val" class="meta-val mono-num">0 MiB</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">USER COMMITTED</label>
+                                        <label id="mem-user-val" class="meta-val mono-num">0 MiB</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">VMOBJ POOL</label>
+                                        <label id="mem-vmo-val" class="meta-val mono-num">0 MiB (0 objs)</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">PHYSICAL FRAMES</label>
+                                        <label id="mem-frames-val" class="meta-val mono-num">0 / 65,536 × 4 KiB</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">PAGE SECURITY</label>
+                                        <label id="mem-sec-val" class="meta-val">0 RWX · Zero Overcommit</label>
+                                    </box>
+                                </grid>
                             </box>
 
-                            <box class="row between gfs-cap-row">
-                                <label id="gfs-usage-text" class="accent-label">Scanning GFS volume...</label>
-                                <label id="gfs-pct-text" class="caption mono-num">0.0% of 16 MiB</label>
-                            </box>
-
-                            <progress-bar id="gfs-bar" class="gfs-bar-orange" fraction="0.05"/>
-
-                            <grid columns="3" gap="8" class="stat-grid">
-                                <box class="stat-tile">
-                                    <label class="micro-label">FILES</label>
-                                    <label id="gfs-files-val" class="stat-num mono-num">0</label>
+                            <!-- Detail 3: Storage & GeodeFS (GFS) -->
+                            <box id="res-storage" class="res-detail">
+                                <box class="row between res-header">
+                                    <box class="row tight">
+                                        <icon name="drive-harddisk-symbolic" size="22"/>
+                                        <box class="tight-col">
+                                            <label class="res-title">Storage &amp; GeodeFS</label>
+                                            <label class="caption">Transactional Copy-on-Write Block Storage</label>
+                                        </box>
+                                    </box>
+                                    <label id="gfs-mode-badge" class="badge">CoW GFS v1</label>
                                 </box>
-                                <box class="stat-tile">
-                                    <label class="micro-label">DIRECTORIES</label>
-                                    <label id="gfs-dirs-val" class="stat-num mono-num">0</label>
-                                </box>
-                                <box class="stat-tile">
-                                    <label class="micro-label">USED / FREE BLKS</label>
-                                    <label id="gfs-blocks-val" class="stat-num mono-num">0 / 4096</label>
-                                </box>
-                            </grid>
 
-                            <box class="separator"/>
-                            <label class="micro-heading">DIRECTORY BREAKDOWN</label>
-                            <box id="gfs-dir-breakdown" class="gfs-dir-list"/>
-                        </box>
-
-                        <!-- Card 4: Kernel & Desktop Stack (Bottom-Right) -->
-                        <box class="card sys-card">
-                            <box class="row between">
-                                <box class="row tight">
-                                    <vector src="icon.vex" width="28" height="28"/>
-                                    <box class="tight-col">
-                                        <label class="card-title">Kernel &amp; Desktop Stack</label>
-                                        <label id="sys-banner-line" class="caption">Ruby OS 0.1.0</label>
+                                <box class="detail-card">
+                                    <canvas id="disk-hero-graph" class="hero-canvas-190" height="190"/>
+                                    <box class="row between">
+                                        <label class="caption">Solid: Read Rate · Dashed: Write Rate (Auto-Scaling)</label>
+                                        <label id="disk-graph-readout" class="caption mono-num">R 0 B/s · W 0 B/s</label>
                                     </box>
                                 </box>
-                                <label id="os-ver-badge" class="badge">Ruby 0.1.0</label>
+
+                                <box class="detail-card">
+                                    <box class="row between">
+                                        <box class="tight-col">
+                                            <label class="micro-heading">GFS VOLUME CAPACITY</label>
+                                            <label id="gfs-usage-text" class="accent-label">Scanning GFS volume...</label>
+                                        </box>
+                                        <button id="btn-rescan-gfs" class="compact-btn" icon="view-refresh-symbolic" on-click="on_rescan_storage">Rescan Storage</button>
+                                    </box>
+                                    <progress-bar id="gfs-bar" class="gfs-bar-green" fraction="0.0"/>
+                                    <box class="row between">
+                                        <label id="gfs-pct-text" class="caption mono-num">0.0% of 16 MiB</label>
+                                        <label id="gfs-subtitle" class="caption">4 KiB transactional blocks</label>
+                                    </box>
+                                </box>
+
+                                <grid columns="2" gap="8" class="meta-grid">
+                                    <box class="stat-tile">
+                                        <label class="micro-label">READ SPEED</label>
+                                        <label id="disk-read-rate" class="stat-big mono-num">0 B/s</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">WRITE SPEED</label>
+                                        <label id="disk-write-rate" class="stat-big mono-num">0 B/s</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">TOTAL READ</label>
+                                        <label id="disk-read-total" class="meta-val mono-num">0 B</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">TOTAL WRITTEN</label>
+                                        <label id="disk-write-total" class="meta-val mono-num">0 B</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">BLOCK I/O OPS</label>
+                                        <label id="disk-ops-val" class="meta-val mono-num">0 ops</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">VOLUME CAPACITY</label>
+                                        <label id="disk-cap-val" class="meta-val mono-num">16.0 MiB (4,096 blks)</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">GFS USED / FREE</label>
+                                        <label id="disk-used-free-val" class="meta-val mono-num">0 / 4,096 blks</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">FILES / DIRECTORIES</label>
+                                        <label id="disk-files-dirs-val" class="meta-val mono-num">0 files · 0 dirs</label>
+                                    </box>
+                                </grid>
+
+                                <box class="detail-card">
+                                    <label class="micro-heading">DIRECTORY BREAKDOWN</label>
+                                    <box id="gfs-dir-breakdown" class="vcol-xs"/>
+                                </box>
                             </box>
 
-                            <box class="stack-list">
-                                <box class="stack-row">
+                            <!-- Detail 4: Network Throughput & Userspace Stack -->
+                            <box id="res-net" class="res-detail">
+                                <box class="row between res-header">
+                                    <box class="row tight">
+                                        <icon name="network-wired-symbolic" size="22"/>
+                                        <box class="tight-col">
+                                            <label class="res-title">Network</label>
+                                            <label class="caption">Userspace Network Service over NetQueue</label>
+                                        </box>
+                                    </box>
+                                    <label id="net-stack-badge" class="badge">Userspace TCP/IP · DHCPv4</label>
+                                </box>
+
+                                <box class="detail-card">
+                                    <canvas id="net-hero-graph" class="hero-canvas-190" height="190"/>
+                                    <box class="row between">
+                                        <label class="caption">Solid: Receive Rate · Dashed: Send Rate (Auto-Scaling)</label>
+                                        <label id="net-graph-readout" class="caption mono-num">RX 0 B/s · TX 0 B/s</label>
+                                    </box>
+                                </box>
+
+                                <grid columns="2" gap="8" class="meta-grid">
+                                    <box class="stat-tile">
+                                        <label class="micro-label">RECEIVE RATE</label>
+                                        <label id="net-rx-rate" class="stat-big mono-num">0 B/s</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">SEND RATE</label>
+                                        <label id="net-tx-rate" class="stat-big mono-num">0 B/s</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">TOTAL RECEIVED</label>
+                                        <label id="net-rx-total" class="meta-val mono-num">0 B</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">TOTAL SENT</label>
+                                        <label id="net-tx-total" class="meta-val mono-num">0 B</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">RX PACKETS</label>
+                                        <label id="net-rx-pkts" class="meta-val mono-num">0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">TX PACKETS</label>
+                                        <label id="net-tx-pkts" class="meta-val mono-num">0</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">DRIVER MODEL</label>
+                                        <label id="net-driver-val" class="meta-val">IOMMU Microdriver</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">PROTOCOL STACK</label>
+                                        <label id="net-proto-val" class="meta-val">IPv4 / TCP / UDP / DHCPv4 / TLS 1.3</label>
+                                    </box>
+                                </grid>
+                            </box>
+
+                            <!-- Detail 5: Display & Compositor (Live EDID Telemetry) -->
+                            <box id="res-display" class="res-detail">
+                                <box class="row between res-header">
+                                    <box class="row tight">
+                                        <icon name="video-display-symbolic" size="22"/>
+                                        <box class="tight-col">
+                                            <label class="res-title">Display &amp; Compositor</label>
+                                            <label class="caption">Porygon Pure-CSD · 2-Credit Frame Pacing</label>
+                                        </box>
+                                    </box>
+                                    <label id="disp-edid-badge" class="badge">Primary Display</label>
+                                </box>
+
+                                <box class="card disp-hero-card">
+                                    <icon name="preferences-desktop-display" size="48"/>
                                     <box class="tight-col grow-col">
-                                        <label class="stack-name">Ruby Kernel</label>
-                                        <label class="caption">Monolithic Kyogre .asm (&lt;= 30K LOC)</label>
+                                        <label id="disp-hero-res" class="disp-hero-title mono-num">—</label>
+                                        <label id="disp-hero-sub" class="caption">Awaiting live EDID telemetry...</label>
                                     </box>
-                                    <label class="stack-badge">L0–L5 DAG</label>
                                 </box>
-                                <box class="stack-sep"/>
 
-                                <box class="stack-row">
-                                    <box class="tight-col grow-col">
-                                        <label class="stack-name">overseer</label>
-                                        <label class="caption">PID 1 hardware &amp; capability supervisor</label>
+                                <grid columns="2" gap="8" class="meta-grid">
+                                    <box class="stat-tile">
+                                        <label class="micro-label">MONITOR MODEL (EDID)</label>
+                                        <label id="disp-model-val" class="meta-val">Primary Display</label>
                                     </box>
-                                    <label class="stack-badge">PID 1</label>
-                                </box>
-                                <box class="stack-sep"/>
-
-                                <box class="stack-row">
-                                    <box class="tight-col grow-col">
-                                        <label class="stack-name">Porygon</label>
-                                        <label class="caption">Pure-CSD compositor, 2-credit pacing</label>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">RESOLUTION</label>
+                                        <label id="disp-res-val" class="meta-val mono-num">—</label>
                                     </box>
-                                    <label class="stack-badge">Kyogre .asm</label>
-                                </box>
-                                <box class="stack-sep"/>
-
-                                <box class="stack-row">
-                                    <box class="tight-col grow-col">
-                                        <label class="stack-name">Milotic</label>
-                                        <label class="caption">Spec 15 UIML (24 tags) &amp; CSS (26 props)</label>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">REFRESH RATE</label>
+                                        <label id="disp-hz-val" class="meta-val mono-num">—</label>
                                     </box>
-                                    <label class="stack-badge">Hydro</label>
-                                </box>
-                                <box class="stack-sep"/>
-
-                                <box class="stack-row">
-                                    <box class="tight-col grow-col">
-                                        <label class="stack-name">Kahlua 5.5</label>
-                                        <label class="caption">Fuel-metered Lua 5.5, 1 MiB app heap</label>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">PHYSICAL DIMENSIONS</label>
+                                        <label id="disp-dim-val" class="meta-val mono-num">Not Reported</label>
                                     </box>
-                                    <label class="stack-badge">Isolated</label>
-                                </box>
-                                <box class="stack-sep"/>
-
-                                <box class="stack-row">
-                                    <box class="tight-col grow-col">
-                                        <label class="stack-name">VEX v1</label>
-                                        <label class="caption">12-bit linear-light vector &amp; VPK2 icons</label>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">PIXEL DENSITY (PPI)</label>
+                                        <label id="disp-ppi-val" class="meta-val mono-num">Not Reported</label>
                                     </box>
-                                    <label class="stack-badge">Linear-Light</label>
-                                </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">RETINA SCALE</label>
+                                        <label id="disp-scale-val" class="meta-val mono-num">1.0x</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">COMPOSITOR</label>
+                                        <label id="disp-comp-val" class="meta-val">Porygon Pure-CSD</label>
+                                    </box>
+                                    <box class="stat-tile">
+                                        <label class="micro-label">COLOR PIPELINE</label>
+                                        <label id="disp-color-val" class="meta-val">12-bit Linear-Light</label>
+                                    </box>
+                                </grid>
                             </box>
-
-                            <box class="separator"/>
-
-                            <box class="sec-badge-row">
-                                <box id="sec-pill-1" class="sec-pill">
-                                    <icon name="object-select-symbolic" size="14"/>
-                                    <label class="sec-pill-text">0 RWX Pages</label>
-                                </box>
-                                <box id="sec-pill-2" class="sec-pill">
-                                    <icon name="object-select-symbolic" size="14"/>
-                                    <label class="sec-pill-text">Stack &lt;= 12 KiB</label>
-                                </box>
-                                <box id="sec-pill-3" class="sec-pill">
-                                    <icon name="object-select-symbolic" size="14"/>
-                                    <label class="sec-pill-text">Zero Ambient Root</label>
-                                </box>
-                                <box id="sec-pill-4" class="sec-pill">
-                                    <icon name="object-select-symbolic" size="14"/>
-                                    <label class="sec-pill-text">Isolated Per-App Jobs</label>
-                                </box>
-                            </box>
-                        </box>
-                    </grid>
-                </box>
-            </scroll-view>
+                        </stack>
+                    </scroll-view>
+                </split-pane>
+            </box>
         </stack>
     </overlay>
 </window>

@@ -1,10 +1,10 @@
 name = "System Monitor"
 identifier = "ruby.monitor"
-summary = "Live hardware telemetry, GeodeFS (GFS) storage usage, and isolated application monitor"
+summary = "Live hardware telemetry, resource graphs, GeodeFS (GFS) storage, and kernel process monitor"
 category = "System"
 runtime = "kahlua"
 entry = "main.lua"
 view = "view.uiml"
 style = "style.css"
 icon = "icon.vex"
-permissions = ["system_settings", "storage_folder"]
+permissions = ["system_settings", "storage_folder", "system_telemetry"]
