@@ -2347,7 +2347,7 @@ function on_row_context_menu(row_id, x_pt, y_pt)
     table.insert(items, "-")
     table.insert(items, { id = "copy_details", label = "Copy Process Details", icon = "edit-copy-symbolic" })
 
-    ui_show_menu(x_pt or 240, y_pt or 120, items, "on_row_menu_action")
+    ui_show_menu(x_pt, y_pt, items, "on_row_menu_action")
 end
 
 function on_row_menu_action(item_id)
@@ -2396,7 +2396,7 @@ function on_open_menu()
     table.insert(items, { id = "copy_summary",     label = "Copy System Summary",  icon = "edit-copy-symbolic" })
     table.insert(items, { id = "about",            label = "About System Monitor", icon = "dialog-information-symbolic" })
 
-    ui_show_menu(9999, 44, items, "on_menu_action")
+    ui_show_menu("btn-menu", items, "on_menu_action")
 end
 
 function on_menu_action(item_id)
