@@ -8,7 +8,6 @@
 .header-search {
     width: 210pt;
     min-width: 150pt;
-    height: 28pt;
     min-height: 28pt;
     font-size: 12pt;
     padding: 3pt 10pt;
@@ -115,7 +114,6 @@ button.flat.tool-paused:hover {
     display: flex;
     direction: row;
     align: center;
-    height: 28pt;
     min-height: 28pt;
     shrink: 0;
     padding: 0pt 12pt;
@@ -125,7 +123,6 @@ button.flat.tool-paused:hover {
 }
 
 .col-hdr {
-    height: 24pt;
     min-height: 24pt;
     padding: 2pt 4pt;
     font-size: 11pt;
@@ -199,7 +196,6 @@ button.flat.tool-paused:hover {
     display: flex;
     direction: row;
     align: center;
-    height: 42pt;
     min-height: 42pt;
     shrink: 0;
     padding: 5pt 12pt;
@@ -431,10 +427,9 @@ button.flat.tool-paused:hover {
     direction: row;
     align: center;
     justify: between;
-    height: 30pt;
     min-height: 30pt;
     shrink: 0;
-    padding: 0pt 12pt;
+    padding: 2pt 12pt;
     gap: 8pt;
     background: @header-bg;
     border-top: 1pt @border-subtle;
@@ -453,7 +448,6 @@ button.flat.tool-paused:hover {
 }
 
 button.flat.info-toggle-btn {
-    height: 22pt;
     min-height: 22pt;
     padding: 2pt 8pt;
     border: 1pt transparent;
@@ -533,10 +527,9 @@ button.flat.info-toggle-btn.info-active:hover {
     direction: row;
     align: center;
     justify: center;
-    height: 28pt;
     min-height: 28pt;
     shrink: 0;
-    padding: 0pt 10pt;
+    padding: 2pt 10pt;
     border-top: 1pt @border-subtle;
 }
 
