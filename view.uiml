@@ -175,7 +175,7 @@
                     <box class="side-pane">
                         <scroll-view class="grow-col">
                             <box class="res-sidebar">
-                                <box id="res-nav-cpu" class="res-nav-card res-nav-active" on-click="on_res_nav_cpu">
+                                <box id="res-nav-cpu" class="res-nav-card res-nav-active" tooltip="CPU utilization &amp; per-core scheduler telemetry" tooltip-placement="right" on-click="on_res_nav_cpu">
                                     <canvas id="spark-cpu" class="spark-canvas" width="56" height="38"/>
                                     <box class="clip-col">
                                         <label class="res-nav-title">CPU</label>
@@ -184,7 +184,7 @@
                                     </box>
                                 </box>
 
-                                <box id="res-nav-mem" class="res-nav-card" on-click="on_res_nav_mem">
+                                <box id="res-nav-mem" class="res-nav-card" tooltip="Physical RAM, user commitments &amp; VmObj pool" tooltip-placement="right" on-click="on_res_nav_mem">
                                     <canvas id="spark-mem" class="spark-canvas" width="56" height="38"/>
                                     <box class="clip-col">
                                         <label class="res-nav-title">Memory</label>
@@ -193,7 +193,7 @@
                                     </box>
                                 </box>
 
-                                <box id="res-nav-storage" class="res-nav-card" on-click="on_res_nav_storage">
+                                <box id="res-nav-storage" class="res-nav-card" tooltip="Block I/O throughput &amp; GeodeFS volume usage" tooltip-placement="right" on-click="on_res_nav_storage">
                                     <canvas id="spark-storage" class="spark-canvas" width="56" height="38"/>
                                     <box class="clip-col">
                                         <label class="res-nav-title">Storage &amp; GFS</label>
@@ -202,7 +202,7 @@
                                     </box>
                                 </box>
 
-                                <box id="res-nav-net" class="res-nav-card" on-click="on_res_nav_net">
+                                <box id="res-nav-net" class="res-nav-card" tooltip="Userspace network stack receive &amp; send rates" tooltip-placement="right" on-click="on_res_nav_net">
                                     <canvas id="spark-net" class="spark-canvas" width="56" height="38"/>
                                     <box class="clip-col">
                                         <label class="res-nav-title">Network</label>
@@ -211,7 +211,7 @@
                                     </box>
                                 </box>
 
-                                <box id="res-nav-display" class="res-nav-card" on-click="on_res_nav_display">
+                                <box id="res-nav-display" class="res-nav-card" tooltip="Porygon compositor &amp; live EDID display info" tooltip-placement="right" on-click="on_res_nav_display">
                                     <canvas id="spark-display" class="spark-canvas" width="56" height="38"/>
                                     <box class="clip-col">
                                         <label class="res-nav-title">Display &amp; GPU</label>
