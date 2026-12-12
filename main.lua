@@ -718,11 +718,6 @@ end
 
 function F.apply_theme_classes(dark_mode)
     S.is_dark = dark_mode
-    if S.is_dark then
-        ui_add_class("monitor-window", "theme-dark")
-    else
-        ui_remove_class("monitor-window", "theme-dark")
-    end
     for i = 1, #S.visible_procs do
         local st_id = "prow-st-" .. tostring(i)
         if S.visible_procs[i].running then
@@ -1835,8 +1830,10 @@ function F.update_resource_views(tel)
     local snap = F.extract_telemetry_snapshot(tel)
     F.update_cpu_and_summary_views(snap)
     F.update_mem_disk_net_views(snap)
-    F.render_sidebar_sparklines()
-    F.render_resource_hero_graphs()
+    if S.active_tab == 1 then
+        F.render_sidebar_sparklines()
+        F.render_resource_hero_graphs()
+    end
 end
 
 function F.sample_system_telemetry()
@@ -2132,6 +2129,9 @@ function F.select_resource(idx, skip_graph_render)
     end
     S.active_res = idx
     ui_set_active("res-stack", C.RES_PAGES[idx])
+    if ui_scroll_to ~= nil then
+        ui_scroll_to("res-detail-scroll", 0)
+    end
     for i = 1, #C.RES_NAV_IDS do
         if i == idx then
             ui_add_class(C.RES_NAV_IDS[i], "res-nav-active")
@@ -2142,7 +2142,7 @@ function F.select_resource(idx, skip_graph_render)
     if idx == 3 and not S.gfs_full_scanned and not skip_graph_render then
         F.refresh_storage(C.MAX_SCAN_DIRS_FULL)
     end
-    if not skip_graph_render then
+    if not skip_graph_render and S.active_tab == 1 then
         F.render_resource_hero_graphs()
     end
 end

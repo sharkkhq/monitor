@@ -2,7 +2,7 @@
     <header-bar>
         <search-field id="proc-search" slot="start" class="header-search" value="" placeholder="Search processes or PID..." on-input="on_search_input" on-submit="on_search_submit"/>
         <mode-buttons id="mon-tabs" slot="center" items="Processes|Resources" selected="0" on-change="on_tab_change"/>
-        <button id="btn-pause" slot="end" class="flat tool-btn" icon="media-playback-pause-symbolic" tooltip="Pause Live Updates (Space)" on-click="on_toggle_pause"/>
+        <button id="btn-pause" slot="end" class="flat tool-btn" icon="media-playback-pause-symbolic" tooltip="Pause Live Updates (Ctrl+P)" on-click="on_toggle_pause"/>
         <button id="btn-refresh" slot="end" class="flat tool-btn" icon="view-refresh-symbolic" tooltip="Refresh Now (F5)" on-click="on_refresh"/>
         <button id="btn-menu" slot="end" class="flat tool-btn" icon="open-menu-symbolic" tooltip="Monitor Menu (F10)" on-click="on_open_menu"/>
     </header-bar>
