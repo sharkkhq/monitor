@@ -53,12 +53,20 @@ local C = {
         { slot = "Slot 6 · H_APP_BUNDLE", tag = "RO"  },
     },
 
+    PERM_LABELS = {
+        ["storage_folder"]   = "Access files",
+        ["system_settings"]  = "Change system settings",
+        ["system_telemetry"] = "View system activity",
+        ["console_stream"]   = "Terminal access",
+        ["shell_control"]    = "Desktop control",
+    },
+
     KNOWN_APPS = {
         ["calculator.app"] = {
             bundle_name = "Calculator.app",
             aliases = { "calculator", "calc" },
             display_name = "Calculator",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "accessories-calculator",
             extra_caps = {},
         },
@@ -66,7 +74,7 @@ local C = {
             bundle_name = "Code.app",
             aliases = { "code" },
             display_name = "Code",
-            runtime_label = "Native EXE1",
+            runtime_label = "Native",
             icon = "accessories-text-editor",
             extra_caps = { "storage_folder" },
         },
@@ -74,7 +82,7 @@ local C = {
             bundle_name = "Files.app",
             aliases = { "files" },
             display_name = "Files",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "system-file-manager",
             extra_caps = { "storage_folder", "system_settings" },
         },
@@ -82,7 +90,7 @@ local C = {
             bundle_name = "ImageViewer.app",
             aliases = { "imageviewer", "viewer" },
             display_name = "Image Viewer",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "multimedia-photo-viewer",
             extra_caps = { "storage_folder" },
         },
@@ -90,7 +98,7 @@ local C = {
             bundle_name = "Monitor.app",
             aliases = { "monitor", "system monitor" },
             display_name = "System Monitor",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "utilities-system-monitor",
             extra_caps = { "system_settings", "storage_folder", "system_telemetry" },
         },
@@ -98,7 +106,7 @@ local C = {
             bundle_name = "Onboarding.app",
             aliases = { "onboarding", "welcome" },
             display_name = "Welcome",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "preferences-desktop",
             extra_caps = { "system_settings" },
         },
@@ -106,7 +114,7 @@ local C = {
             bundle_name = "Settings.app",
             aliases = { "settings", "klink" },
             display_name = "Settings",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "preferences-system",
             extra_caps = { "system_settings", "storage_folder" },
         },
@@ -114,7 +122,7 @@ local C = {
             bundle_name = "Showcase.app",
             aliases = { "showcase" },
             display_name = "Showcase",
-            runtime_label = "Kahlua 5.5",
+            runtime_label = "Kahlua",
             icon = "applications-development",
             extra_caps = {},
         },
@@ -122,7 +130,7 @@ local C = {
             bundle_name = "Terminal.app",
             aliases = { "terminal" },
             display_name = "Terminal",
-            runtime_label = "Native EXE1",
+            runtime_label = "Native",
             icon = "utilities-terminal",
             extra_caps = { "console_stream" },
         },
@@ -138,6 +146,7 @@ local S = {
     active_res = 1,         -- 1=CPU, 2=Memory, 3=Storage, 4=Network, 5=Display
     cpu_mode = 0,           -- 0 = Overall, 1 = Logical Cores
     inspector_open = true,
+    show_tech = false,
     is_dark = false,
     paused = false,
     sample_ms = 1000,
@@ -609,7 +618,7 @@ function F.register_app_bundle(bundle_name)
         bundle_name = bundle_name,
         display_name = base,
         path = "/Applications/" .. bundle_name,
-        runtime_label = "Kahlua 5.5",
+        runtime_label = "Kahlua",
         icon = "application-x-executable",
         extra_caps = {},
     }
@@ -657,29 +666,29 @@ function F.classify_process(raw_name, pid)
 
     -- Core OS Services & Daemons
     if pid == 1 or low == "overseer" then
-        return "PID 1 Init", "applications-system-symbolic", nil,
-            "PID 1 capability supervisor: opens raw hardware handles once, grants scoped capabilities, and supervises services."
+        return "System Supervisor", "applications-system-symbolic", nil,
+            "Starts system services and manages access to hardware."
     elseif low == "porygon" then
-        return "Desktop Compositor", "preferences-desktop-display", nil,
-            "Pure-CSD compositor & window manager: display lease, input seat, workspaces, shadows, and 2-credit pacing."
+        return "Window Manager", "preferences-desktop-display", nil,
+            "Draws windows, handles input, and manages workspaces."
     elseif low == "emerald" then
         return "Desktop Session", "preferences-desktop", nil,
-            "Emerald session coordinator: launches shell components and isolated /Applications/*.app bundles."
+            "Manages the desktop session and launches applications."
     elseif low == "storage" or low == "gfs" then
         return "Storage Service", "drive-harddisk-symbolic", nil,
-            "Userspace GeodeFS (GFS v1) CoW transactional filesystem & Storage Protocol v1 server."
+            "Manages files, folders, and disk storage."
     elseif low == "network" or low == "net" then
-        return "TCP/IP Network Stack", "network-wired-symbolic", nil,
-            "Userspace IPv4/TCP/UDP/DHCPv4/TLS 1.3 stack operating over IOMMU-isolated NetQueue."
+        return "Network Service", "network-wired-symbolic", nil,
+            "Handles network connections and internet traffic."
     elseif low == "wingull" then
-        return "Top Panel", "preferences-desktop", nil,
-            "Emerald top bar: dynamic transparency, Applications launcher, calendar, and quick settings."
+        return "Top Bar", "preferences-desktop", nil,
+            "Displays the top bar, applications menu, clock, and quick settings."
     elseif low == "pelipper" then
-        return "Application Dock", "preferences-desktop", nil,
-            "Floating frosted-glass dock: pinned apps, running dots, intellihide, and workspace switcher."
+        return "Dock", "preferences-desktop", nil,
+            "Displays pinned and running applications in the dock."
     elseif low == "kernel" or low == "ruby" then
-        return "Ruby Kernel", "computer-symbolic", nil,
-            "Bare-metal monolithic Kyogre kernel (strict W^X, 0 RWX pages, stack <= 12 KiB)."
+        return "System Kernel", "computer-symbolic", nil,
+            "Core operating system kernel managing memory, scheduling, and devices."
     end
 
     -- Match known or discovered /Applications/*.app bundle
@@ -694,22 +703,16 @@ function F.classify_process(raw_name, pid)
     end
 
     if matched ~= nil then
-        local role = "Isolated App"
-        local desc = "Independent Proc, VmSpace, Job quota & Kahlua 5.5 heap; shares only immutable RO milotic.exe code pages (0 RWX)."
-        if matched.runtime_label == "Native EXE1" then
-            role = "Native EXE1 App"
-            desc = "Independent Proc, VmSpace, Job quota & strict W^X EXE1 executable image (0 RWX pages, zero ambient root)."
-        end
-        return role, matched.icon, matched, desc
+        return "Application", matched.icon, matched, "Runs in its own isolated memory space."
     end
 
     if low == "milotic" then
-        return "Isolated App", "application-x-executable", nil,
-            "Isolated Milotic/Kahlua application instance with independent VmSpace, Job quota, and capability slots."
+        return "Application", "application-x-executable", nil,
+            "Runs in its own isolated memory space."
     end
 
-    return "Isolated Process", "application-x-executable", nil,
-        "Independent Proc, VmSpace, Job quota & strict W^X address space (0 RWX pages, zero ambient root)."
+    return "Background Process", "application-x-executable", nil,
+        "Runs in its own isolated memory space."
 end
 
 -- ----------------------------------------------------------------------------
@@ -735,7 +738,7 @@ function F.update_sample_status_ui()
         ui_set_icon("btn-pause", "media-playback-start-symbolic")
         ui_add_class("btn-pause", "tool-paused")
         ui_set_tooltip("btn-pause", "Resume Live Updates (Ctrl+P)")
-        ui_set_text("res-sample-status", "Paused · 0% Idle CPU")
+        ui_set_text("res-sample-status", "Paused")
     else
         ui_set_icon("btn-pause", "media-playback-pause-symbolic")
         ui_remove_class("btn-pause", "tool-paused")
@@ -766,14 +769,14 @@ function F.set_paused(paused)
     S.paused = paused
     F.arm_timer()
     if S.paused then
-        ui_show_toast("Live sampling paused (0% idle CPU)")
+        ui_show_toast("Updates paused")
     else
-        ui_show_toast("Live sampling resumed (" .. F.speed_label(S.sample_ms) .. ")")
+        ui_show_toast("Updates resumed (" .. F.speed_label(S.sample_ms) .. ")")
     end
 end
 
 -- ----------------------------------------------------------------------------
--- Hardware & EDID Display Info Refresh (`ui_sys_info()`)
+-- Hardware & Display Info Refresh (`ui_sys_info()`)
 -- ----------------------------------------------------------------------------
 
 function F.render_display_view()
@@ -799,10 +802,10 @@ function F.render_display_view()
     end
 
     local hz_str = "Not Reported"
-    local nav_sub = scale_str
+    local nav_sub = scale_str .. " Scale"
     if hz > 0 then
         hz_str = tostring(hz) .. " Hz"
-        nav_sub = tostring(hz) .. " Hz · " .. scale_str
+        nav_sub = tostring(hz) .. " Hz · " .. scale_str .. " Scale"
     end
 
     local dim_str = "Not Reported"
@@ -817,12 +820,14 @@ function F.render_display_view()
 
     local hero_parts = {}
     if hz > 0 then table.insert(hero_parts, tostring(hz) .. " Hz") end
-    table.insert(hero_parts, scale_str .. " Retina")
+    table.insert(hero_parts, scale_str .. " Scale")
     if ppi > 0 then table.insert(hero_parts, tostring(ppi) .. " PPI") end
-    if has_edid then
-        table.insert(hero_parts, "EDID Verified")
-    else
-        table.insert(hero_parts, "Framebuffer Mode")
+    if S.show_tech then
+        if has_edid then
+            table.insert(hero_parts, "EDID Verified")
+        else
+            table.insert(hero_parts, "Framebuffer Mode")
+        end
     end
 
     ui_set_text("nav-disp-1", nav_res)
@@ -837,8 +842,6 @@ function F.render_display_view()
     ui_set_text("disp-dim-val", dim_str)
     ui_set_text("disp-ppi-val", ppi_str)
     ui_set_text("disp-scale-val", scale_str)
-    ui_set_text("disp-comp-val", "Porygon Pure-CSD")
-    ui_set_text("disp-color-val", "12-bit Linear-Light")
 end
 
 function F.refresh_sys_info()
@@ -884,7 +887,7 @@ function F.render_dir_breakdown(dir_stats, scanned_any)
         ui_add("gfs-dir-breakdown", {
             tag = "label",
             class = "caption",
-            text = "Grant storage_folder capability to scan /Applications, /Home, /Settings, and /System.",
+            text = "Storage access is required to scan folders.",
         })
         return
     end
@@ -914,7 +917,7 @@ function F.render_dir_breakdown(dir_stats, scanned_any)
         ui_add("gfs-dir-breakdown", {
             tag = "label",
             class = "caption",
-            text = "No files recorded on mounted GFS volume.",
+            text = "No files found on this volume.",
         })
         return
     end
@@ -1081,28 +1084,40 @@ function F.refresh_storage(max_dirs_override)
     gfs.scanned_any = scan.scanned_any
 
     local cap_label = F.fmt_mib_compact(cap_bytes)
-    ui_set_text("disk-cap-val", F.fmt_bytes(cap_bytes) .. " (" .. F.fmt_int_commas(cap_blocks) .. " blks)")
-    ui_set_text("disk-used-free-val", F.fmt_int_commas(total_used_blocks) .. " / " .. F.fmt_int_commas(free_blocks) .. " blks")
-    ui_set_text("disk-files-dirs-val", F.fmt_int_commas(total_files) .. " files · " .. F.fmt_int_commas(total_dirs) .. " dirs")
-    ui_set_text("nav-disk-2", "GFS " .. pct_str .. " · " .. cap_label)
+    ui_set_text("disk-cap-val", F.fmt_bytes(cap_bytes))
+    ui_set_text("disk-used-free-val", F.fmt_int_commas(total_used_blocks) .. " / " .. F.fmt_int_commas(cap_blocks) .. " used")
+    ui_set_text("disk-fs-val", "GeodeFS · " .. tostring(math.floor(block_bytes / 1024)) .. " KiB")
+    ui_set_text("disk-files-dirs-val", F.fmt_int_commas(total_files) .. " files · " .. F.fmt_int_commas(total_dirs) .. " folders")
+    ui_set_text("nav-disk-2", pct_str .. " of " .. cap_label)
 
     if scan.scanned_any then
         ui_set_text("gfs-subtitle", "Scanned " .. table.concat(scan.top_dirs, " · "))
     else
-        ui_set_text("gfs-subtitle", tostring(math.floor(block_bytes / 1024)) .. " KiB transactional CoW blocks")
+        ui_set_text("gfs-subtitle", "")
     end
 
+    F.update_storage_summary_text()
     if total_files == 0 and total_dirs == 0 then
-        ui_set_text("gfs-usage-text", "Volume mounted (storage_folder handle unavailable)")
         ui_set_text("gfs-pct-text", "0.0% of " .. cap_label)
         ui_set_value("gfs-bar", 0)
     else
-        ui_set_text("gfs-usage-text", F.fmt_bytes(total_bytes) .. " across " .. F.fmt_int_commas(total_used_blocks) .. " blocks")
         ui_set_text("gfs-pct-text", pct_str .. " of " .. cap_label)
         ui_set_value("gfs-bar", permille)
     end
 
     F.render_dir_breakdown(scan.dir_stats, scan.scanned_any)
+end
+
+function F.update_storage_summary_text()
+    local gfs = S.gfs
+    local cap_bytes = gfs.cap_blocks * gfs.block_bytes
+    if gfs.files == 0 and gfs.dirs == 0 then
+        ui_set_text("gfs-usage-text", "Storage volume mounted")
+    elseif S.show_tech then
+        ui_set_text("gfs-usage-text", F.fmt_bytes(gfs.used_bytes) .. " used of " .. F.fmt_bytes(cap_bytes) .. " (" .. F.fmt_int_commas(gfs.used_blocks) .. " blocks)")
+    else
+        ui_set_text("gfs-usage-text", F.fmt_bytes(gfs.used_bytes) .. " used of " .. F.fmt_bytes(cap_bytes))
+    end
 end
 
 -- ----------------------------------------------------------------------------
@@ -1111,7 +1126,7 @@ end
 
 function F.update_cores_overflow_footer(total_cores)
     if total_cores > C.MAX_CORES_UI then
-        local note_text = "(showing first " .. tostring(C.MAX_CORES_UI) .. " of " .. tostring(total_cores) .. " logical cores)"
+        local note_text = "Showing first " .. tostring(C.MAX_CORES_UI) .. " of " .. tostring(total_cores) .. " cores"
         if not S.cores_note_added then
             ui_add("cpu-cores-pane", {
                 tag = "label",
@@ -1124,16 +1139,14 @@ function F.update_cores_overflow_footer(total_cores)
             ui_set_text("cpu-cores-note", note_text)
             ui_remove_class("cpu-cores-note", "hidden")
         end
-        if S.cpu_mode == 1 then
-            ui_set_text("cpu-subtitle", "Job-Fair SMP Scheduler · " .. note_text)
-        else
-            ui_set_text("cpu-subtitle", "Job-Fair SMP Scheduler · Tickless Idle")
-        end
+        ui_set_text("cpu-subtitle", note_text)
+        ui_set_class("cpu-subtitle", "hidden", false)
     else
         if S.cores_note_added then
             ui_add_class("cpu-cores-note", "hidden")
         end
-        ui_set_text("cpu-subtitle", "Job-Fair SMP Scheduler · Tickless Idle")
+        ui_set_text("cpu-subtitle", "")
+        ui_set_class("cpu-subtitle", "hidden", true)
     end
 end
 
@@ -1225,19 +1238,22 @@ function F.render_resource_hero_graphs()
             end
         end
     elseif S.active_res == 2 then
-        F.safe_set_graph("mem-hero-graph", {
+        local mem_spec = {
             values = S.hist.mem_used,
-            values2 = S.hist.mem_user,
             color = "purple",
-            color2 = "blue",
-            dashed2 = true,
             compact = false,
             grid_phase = S.tick,
             top_left = "Memory Usage",
             top_right = F.fmt_mib_compact(mem_total_bytes),
             bottom_left = "60 seconds",
             bottom_right = "0",
-        })
+        }
+        if S.show_tech then
+            mem_spec.values2 = S.hist.mem_user
+            mem_spec.color2 = "blue"
+            mem_spec.dashed2 = true
+        end
+        F.safe_set_graph("mem-hero-graph", mem_spec)
     elseif S.active_res == 3 then
         local dr_scaled, dw_scaled, ceil_lbl = F.scale_dual_series(S.hist.disk_r, S.hist.disk_w)
         F.safe_set_graph("disk-hero-graph", {
@@ -1292,7 +1308,7 @@ function F.render_inspector(proc)
         S.last_insp_caps_pid = nil
         ui_set_icon("insp-icon", "edit-find-symbolic")
         ui_set_text("insp-name", "No Process Selected")
-        ui_set_text("insp-sub", "Select any live kernel process")
+        ui_set_text("insp-sub", "Select a process")
         ui_set_text("insp-graph-pct", "0.0%")
         F.safe_set_graph("insp-cpu-graph", {
             values = S.hist.zero,
@@ -1303,12 +1319,12 @@ function F.render_inspector(proc)
         ui_set_text("insp-cpu-pct", "0.0%")
         ui_set_text("insp-cpu-time", "00:00.0")
         ui_set_text("insp-mem", "0 B")
+        ui_set_text("insp-threads", "0")
         ui_set_text("insp-quota", "—")
         ui_set_text("insp-handles", "0 / 128")
         ui_set_text("insp-vmas", "0")
         ui_set_text("insp-status", "—")
-        ui_set_text("insp-wx", "0 RWX Pages")
-        ui_set_text("insp-role-desc", "Select a live kernel process from the table to inspect its CPU history, memory quota, handles, and isolation boundary.")
+        ui_set_text("insp-role-desc", "Select a process from the list to view its CPU activity, memory usage, and details.")
         ui_add_class("insp-app-section", "hidden")
         ui_set_disabled("btn-copy-details", true)
         ui_set_disabled("btn-launch-selected", true)
@@ -1320,14 +1336,18 @@ function F.render_inspector(proc)
     if proc.job_mem_limit ~= nil and proc.job_mem_limit > 0 then
         quota_str = F.fmt_bytes(proc.job_mem_limit)
     end
-    local status_str = "Port-Blocked · 0%"
+    local status_str = "Idle"
     if proc.running then
         status_str = "Active"
     end
 
     ui_set_icon("insp-icon", proc.icon)
     ui_set_text("insp-name", proc.name)
-    ui_set_text("insp-sub", "PID " .. tostring(proc.pid) .. " · Job " .. tostring(proc.job_id))
+    if S.show_tech then
+        ui_set_text("insp-sub", "PID " .. tostring(proc.pid) .. " · Job " .. tostring(proc.job_id))
+    else
+        ui_set_text("insp-sub", "PID " .. tostring(proc.pid))
+    end
     ui_set_text("insp-graph-pct", cpu_pct_str)
 
     local phist = S.proc_hist[proc.pid]
@@ -1344,11 +1364,11 @@ function F.render_inspector(proc)
     ui_set_text("insp-cpu-pct", cpu_pct_str)
     ui_set_text("insp-cpu-time", F.fmt_cpu_time(proc.cpu_ns))
     ui_set_text("insp-mem", F.fmt_bytes(proc.mem_bytes))
+    ui_set_text("insp-threads", tostring(proc.threads))
     ui_set_text("insp-quota", quota_str)
     ui_set_text("insp-handles", tostring(proc.handles) .. " / 128")
     ui_set_text("insp-vmas", tostring(proc.vma_count))
     ui_set_text("insp-status", status_str)
-    ui_set_text("insp-wx", "0 RWX Pages")
     ui_set_text("insp-role-desc", proc.role_desc)
     ui_set_disabled("btn-copy-details", false)
 
@@ -1362,20 +1382,35 @@ function F.render_inspector(proc)
         if S.last_insp_caps_pid ~= proc.pid then
             S.last_insp_caps_pid = proc.pid
             ui_clear("insp-caps-list")
-            for i = 1, #C.BASE_CAPABILITIES do
-                local cap = C.BASE_CAPABILITIES[i]
-                local pid_box = ui_add("insp-caps-list", { tag = "box", class = "cap-pill" })
-                if pid_box ~= nil then
-                    ui_add(pid_box, { tag = "label", class = "cap-pill-name", text = cap.slot })
-                    ui_add(pid_box, { tag = "label", class = "cap-pill-tag", text = cap.tag })
+            if S.show_tech then
+                for i = 1, #C.BASE_CAPABILITIES do
+                    local cap = C.BASE_CAPABILITIES[i]
+                    local pid_box = ui_add("insp-caps-list", { tag = "box", class = "cap-pill" })
+                    if pid_box ~= nil then
+                        ui_add(pid_box, { tag = "label", class = "cap-pill-name", text = cap.slot })
+                        ui_add(pid_box, { tag = "label", class = "cap-pill-tag", text = cap.tag })
+                    end
                 end
-            end
-            for i = 1, #app.extra_caps do
-                local perm = app.extra_caps[i]
-                local eid = ui_add("insp-caps-list", { tag = "box", class = "cap-pill-extra" })
-                if eid ~= nil then
-                    ui_add(eid, { tag = "label", class = "cap-pill-name", text = "Slot " .. tostring(6 + i) .. " · " .. perm })
-                    ui_add(eid, { tag = "label", class = "cap-pill-tag", text = "GRANTED" })
+                for i = 1, #app.extra_caps do
+                    local perm = app.extra_caps[i]
+                    local eid = ui_add("insp-caps-list", { tag = "box", class = "cap-pill-extra" })
+                    if eid ~= nil then
+                        ui_add(eid, { tag = "label", class = "cap-pill-name", text = "Slot " .. tostring(6 + i) .. " · " .. perm })
+                        ui_add(eid, { tag = "label", class = "cap-pill-tag", text = "GRANTED" })
+                    end
+                end
+            else
+                if #app.extra_caps == 0 then
+                    ui_add("insp-caps-list", { tag = "label", class = "caption", text = "No special permissions" })
+                else
+                    for i = 1, #app.extra_caps do
+                        local perm = app.extra_caps[i]
+                        local label = C.PERM_LABELS[perm] or perm
+                        local eid = ui_add("insp-caps-list", { tag = "box", class = "cap-pill" })
+                        if eid ~= nil then
+                            ui_add(eid, { tag = "label", class = "micro-val", text = label })
+                        end
+                    end
                 end
             end
         end
@@ -1752,7 +1787,11 @@ function F.update_cpu_and_summary_views(t)
     ui_set_text("cpu-uptime-val", F.fmt_uptime(t.uptime_ns))
     ui_set_text("cpu-cores-val", tostring(t.cpu_count) .. core_noun)
     ui_set_text("cpu-procs-val", F.fmt_int_commas(t.proc_count))
-    ui_set_text("cpu-threads-val", tostring(t.thread_count) .. " (" .. tostring(t.runnable_threads) .. " / " .. tostring(t.blocked_threads) .. ")")
+    if S.show_tech then
+        ui_set_text("cpu-threads-val", tostring(t.thread_count) .. " (" .. tostring(t.runnable_threads) .. " run / " .. tostring(t.blocked_threads) .. " blk)")
+    else
+        ui_set_text("cpu-threads-val", F.fmt_int_commas(t.thread_count))
+    end
     ui_set_text("cpu-jobs-val", F.fmt_int_commas(t.job_count))
     ui_set_text("cpu-handles-val", F.fmt_int_commas(t.handle_count))
     ui_set_text("cpu-ctx-val", F.fmt_int_commas(r.ctx_s) .. "/s")
@@ -1762,12 +1801,12 @@ function F.update_cpu_and_summary_views(t)
     ui_set_text("cpu-irq-val", F.fmt_int_commas(r.irq_s) .. "/s")
     ui_set_text("cpu-irq-tot", "Total " .. F.fmt_int_commas(t.irq_tot))
 
-    local iommu_str = "Software Isolation · 0 RWX"
+    local iommu_str = "Standard"
     if t.iommu_flags > 0 then
         if t.arch == "aarch64" then
-            iommu_str = "SMMUv3 Active · 0 RWX"
+            iommu_str = "Hardware (SMMUv3)"
         else
-            iommu_str = "VT-d Active · 0 RWX"
+            iommu_str = "Hardware (VT-d)"
         end
     end
     ui_set_text("cpu-iommu-val", iommu_str)
@@ -1799,16 +1838,17 @@ function F.update_mem_disk_net_views(t)
     ui_set_text("mem-leg-vmo", F.fmt_bytes(t.mem_vmo))
     ui_set_text("mem-leg-kern", F.fmt_bytes(mem_kernel))
     ui_set_text("mem-leg-avail", F.fmt_bytes(t.mem_free))
+    ui_set_text("mem-leg-adm", F.fmt_bytes(t.mem_admissible))
     ui_set_text("mem-used-val", F.fmt_bytes(t.mem_used))
     ui_set_text("mem-free-val", F.fmt_bytes(t.mem_free))
     ui_set_text("mem-admissible-val", F.fmt_bytes(t.mem_admissible))
     ui_set_text("mem-kernel-val", F.fmt_bytes(mem_kernel))
     ui_set_text("mem-user-val", F.fmt_bytes(t.mem_user))
-    ui_set_text("mem-vmo-val", F.fmt_bytes(t.mem_vmo) .. " (" .. F.fmt_int_commas(t.vmo_count) .. " objs)")
+    ui_set_text("mem-vmo-val", F.fmt_bytes(t.mem_vmo))
+    ui_set_text("mem-vmo-count-val", F.fmt_int_commas(t.vmo_count))
     ui_set_text("mem-frames-val", F.fmt_int_commas(used_frames) .. " / " .. F.fmt_int_commas(total_frames) .. " × 4 KiB")
-    ui_set_text("mem-sec-val", "0 RWX · Zero Overcommit")
 
-    -- Detail View 3: Storage & GFS
+    -- Detail View 3: Storage
     ui_set_text("disk-graph-readout", "R " .. F.fmt_rate_bps(r.disk_r_bps) .. " · W " .. F.fmt_rate_bps(r.disk_w_bps))
     ui_set_text("disk-read-rate", F.fmt_rate_bps(r.disk_r_bps))
     ui_set_text("disk-write-rate", F.fmt_rate_bps(r.disk_w_bps))
@@ -2101,6 +2141,41 @@ function F.set_inspector_open(open)
     end
 end
 
+function F.apply_tech_visibility()
+    local hide = not S.show_tech
+    ui_set_class("insp-tech-grid", "hidden", hide)
+    ui_set_class("insp-app-tech", "hidden", hide)
+    ui_set_class("cpu-tech-grid", "hidden", hide)
+    for i = 0, C.MAX_CORES_UI - 1 do
+        ui_set_class("cpu-core-sw-" .. tostring(i), "hidden", hide)
+    end
+    ui_set_class("mem-comp-tech", "hidden", hide)
+    ui_set_class("mem-tech-grid", "hidden", hide)
+    ui_set_class("gfs-mode-badge", "hidden", hide)
+    ui_set_class("disk-tech-grid", "hidden", hide)
+    ui_set_class("net-stack-badge", "hidden", hide)
+    ui_set_class("net-tech-grid", "hidden", hide)
+    if S.show_tech then
+        ui_set_text("mem-graph-caption", "Solid: In Use · Dashed: User Committed")
+    else
+        ui_set_text("mem-graph-caption", "Memory usage over the last 60 seconds")
+    end
+end
+
+function F.set_show_tech(enabled)
+    S.show_tech = (enabled == true)
+    S.last_insp_caps_pid = nil
+    F.apply_tech_visibility()
+    F.render_inspector(F.get_selected_proc())
+    F.render_display_view()
+    F.update_storage_summary_text()
+    if S.last_telem ~= nil then
+        F.update_resource_views(S.last_telem)
+    elseif S.active_tab == 1 then
+        F.render_resource_hero_graphs()
+    end
+end
+
 function F.switch_tab(idx, skip_graph_render)
     if idx ~= 0 and idx ~= 1 then
         return
@@ -2192,8 +2267,8 @@ function F.build_system_summary_text()
     return "Ruby OS " .. S.hw.version .. " (" .. S.hw.arch .. ") · " ..
         tostring(S.hw.cores) .. core_noun .. " (" .. F.fmt_permille_pct(S.rates.cpu_pm) .. " CPU) · " ..
         "RAM " .. mem_used_str .. " / " .. tostring(S.hw.ram_mib) .. " MiB · " ..
-        "GFS " .. F.fmt_bytes(S.gfs.used_bytes) .. " (" .. S.gfs.pct_str .. ") · " ..
-        tostring(#S.procs) .. " live processes · 0 RWX pages"
+        "Storage " .. F.fmt_bytes(S.gfs.used_bytes) .. " (" .. S.gfs.pct_str .. ") · " ..
+        tostring(#S.procs) .. " running processes"
 end
 
 function F.launch_proc_app(p)
@@ -2232,12 +2307,12 @@ end
 
 function on_refresh()
     F.refresh_all(C.MAX_SCAN_DIRS_FULL)
-    ui_show_toast("Telemetry refreshed")
+    ui_show_toast("Updated")
 end
 
 function on_rescan_storage()
     F.refresh_storage(C.MAX_SCAN_DIRS_FULL)
-    ui_show_toast("GeodeFS storage scan complete")
+    ui_show_toast("Storage scan complete")
 end
 
 function on_search_input(val)
@@ -2327,6 +2402,15 @@ function on_toggle_inspector()
     F.set_inspector_open(not S.inspector_open)
 end
 
+function on_toggle_tech()
+    F.set_show_tech(not S.show_tech)
+    if S.show_tech then
+        ui_show_toast("Technical details shown")
+    else
+        ui_show_toast("Technical details hidden")
+    end
+end
+
 function on_row_context_menu(row_id, x_pt, y_pt)
     local idx = S.row_id_to_index[row_id]
     if idx == nil or S.visible_procs[idx] == nil then
@@ -2378,6 +2462,8 @@ function on_open_menu()
     local pause_icon = S.paused and "media-playback-start-symbolic" or "media-playback-pause-symbolic"
     local insp_label = S.inspector_open and "Hide Inspector Drawer" or "Show Inspector Drawer"
     local insp_icon = S.inspector_open and "pane-hide-symbolic" or "pane-show-symbolic"
+    local tech_label = S.show_tech and "Hide Technical Details" or "Show Technical Details"
+    local tech_icon = S.show_tech and "object-select-symbolic" or "preferences-system-symbolic"
 
     local items = {}
     for i = 1, #C.SPEED_OPTIONS do
@@ -2391,6 +2477,7 @@ function on_open_menu()
     table.insert(items, "-")
     table.insert(items, { id = "toggle_pause",     label = pause_label,            icon = pause_icon,              accel = "Ctrl+P" })
     table.insert(items, { id = "toggle_inspector", label = insp_label,             icon = insp_icon,               accel = "Ctrl+I" })
+    table.insert(items, { id = "toggle_tech",      label = tech_label,             icon = tech_icon,               accel = "Ctrl+D" })
     table.insert(items, { id = "rescan_storage",   label = "Refresh Storage Scan", icon = "drive-harddisk-symbolic", accel = "F5"   })
     table.insert(items, "-")
     table.insert(items, { id = "copy_summary",     label = "Copy System Summary",  icon = "edit-copy-symbolic" })
@@ -2415,6 +2502,8 @@ function on_menu_action(item_id)
         else
             on_toggle_inspector()
         end
+    elseif item_id == "toggle_tech" then
+        on_toggle_tech()
     elseif item_id == "rescan_storage" then
         on_rescan_storage()
     elseif item_id == "copy_summary" then
@@ -2423,7 +2512,7 @@ function on_menu_action(item_id)
     elseif item_id == "about" then
         ui_show_dialog({
             title = "System Monitor for Ruby OS",
-            body = F.build_system_summary_text() .. "\n100% Live Kernel Telemetry • Strict W^X EXE1 • Zero Ambient Root • Tickless Idle.",
+            body = F.build_system_summary_text() .. "\nMonitor running processes and system resource usage.",
             icon = "dialog-information",
             cancel_label = "Close",
             confirm_label = "Copy Summary",
@@ -2475,6 +2564,8 @@ function on_key(key, mods)
         if S.active_tab == 0 then
             on_toggle_inspector()
         end
+    elseif ctrl and key == "d" then
+        on_toggle_tech()
     elseif key == "1" then
         F.switch_tab(0, false)
     elseif key == "2" then
@@ -2507,6 +2598,7 @@ end
 -- ============================================================================
 
 F.init_histories()
+F.apply_tech_visibility()
 F.set_inspector_open(true)
 F.select_resource(1, true)
 F.switch_tab(0, true)

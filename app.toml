@@ -1,6 +1,6 @@
 name = "System Monitor"
 identifier = "ruby.monitor"
-summary = "Live hardware telemetry, resource graphs, GeodeFS (GFS) storage, and kernel process monitor"
+summary = "Monitor running processes, CPU, memory, storage, and network activity"
 category = "System"
 runtime = "kahlua"
 entry = "main.lua"
