@@ -35,6 +35,10 @@ local C = {
         { id = "speed_low",    ms = 5000, label = "Low (5s)",    menu_label = "Update Speed: Low (5s)"      },
     },
 
+    PREFS_PATH = "/Settings/Monitor/config.toml",
+    SPEED_CHOICE_LABELS = { "0.5s", "1s", "2s", "5s" },
+    SPEED_CHOICE_MS = { 500, 1000, 2000, 5000 },
+
     RATE_TIERS = {
         { bps = 65536,      label = "64 KB/s"  },
         { bps = 262144,     label = "256 KB/s" },
@@ -151,6 +155,9 @@ local S = {
     paused = false,
     sample_ms = 1000,
     tick = 0,
+    prefs_loaded = false,
+    pref_items = {},
+    menu_ready = false,
 
     sort_col = "cpu",       -- "name" | "pid" | "cpu" | "mem" | "threads" | "state"
     sort_asc = false,
@@ -758,21 +765,115 @@ function F.arm_timer()
     F.update_sample_status_ui()
 end
 
-function F.set_sample_speed(ms)
+function F.set_sample_speed(ms, silent)
     S.sample_ms = F.clamp(ms, 100, 60000)
     S.paused = false
     F.arm_timer()
-    ui_show_toast("Update speed: " .. F.speed_label(S.sample_ms))
+    F.sync_pref_items()
+    F.sync_menu_state()
+    F.save_prefs()
+    if not silent then
+        ui_show_toast("Update speed: " .. F.speed_label(S.sample_ms))
+    end
 end
 
 function F.set_paused(paused)
     S.paused = paused
     F.arm_timer()
+    F.sync_menu_state()
     if S.paused then
         ui_show_toast("Updates paused")
     else
         ui_show_toast("Updates resumed (" .. F.speed_label(S.sample_ms) .. ")")
     end
+end
+
+-- ----------------------------------------------------------------------------
+-- Persisted Preferences (`/Settings/Monitor/config.toml`) & Global Menu Sync
+-- ----------------------------------------------------------------------------
+
+function F.speed_ms_to_choice_idx(ms)
+    local best = 1
+    local best_diff = 1000000
+    for i = 1, #C.SPEED_CHOICE_MS do
+        local diff = math.abs((ms or 1000) - C.SPEED_CHOICE_MS[i])
+        if diff < best_diff then
+            best_diff = diff
+            best = i - 1
+        end
+    end
+    return best
+end
+
+function F.sync_pref_items()
+    local pi = S.pref_items
+    if pi.sample_ms ~= nil then
+        pi.sample_ms.value = F.speed_ms_to_choice_idx(S.sample_ms)
+    end
+    if pi.show_tech ~= nil then
+        pi.show_tech.value = (S.show_tech == true)
+    end
+    if pi.inspector_open ~= nil then
+        pi.inspector_open.value = (S.inspector_open == true)
+    end
+    if pi.cpu_per_core ~= nil then
+        pi.cpu_per_core.value = (S.cpu_mode == 1)
+    end
+end
+
+function F.sync_menu_state()
+    if not S.menu_ready or app == nil or app.menu_set == nil then
+        return
+    end
+    app:menu_set("monitor.pause", { checked = (S.paused == true) })
+    app:menu_set("monitor.tech", { checked = (S.show_tech == true) })
+    app:menu_set("view.sidebar", { checked = (S.inspector_open == true) })
+end
+
+function F.save_prefs()
+    if not S.prefs_loaded or app == nil or app.prefs_save == nil then
+        return
+    end
+    app:prefs_save(C.PREFS_PATH, {
+        sample_ms = S.sample_ms,
+        show_tech = (S.show_tech == true),
+        inspector_open = (S.inspector_open == true),
+        cpu_per_core = (S.cpu_mode == 1),
+    })
+end
+
+function F.load_prefs()
+    if app ~= nil and app.prefs_load ~= nil then
+        local p = app:prefs_load(C.PREFS_PATH)
+        if type(p) == "table" then
+            if type(p.sample_ms) == "number" then
+                local idx = F.speed_ms_to_choice_idx(p.sample_ms)
+                S.sample_ms = C.SPEED_CHOICE_MS[idx + 1]
+            end
+            if type(p.show_tech) == "boolean" then
+                S.show_tech = p.show_tech
+            end
+            if type(p.inspector_open) == "boolean" then
+                S.inspector_open = p.inspector_open
+            end
+            if type(p.cpu_per_core) == "boolean" then
+                S.cpu_mode = p.cpu_per_core and 1 or 0
+            end
+        end
+    end
+    S.prefs_loaded = true
+end
+
+function F.open_about_dialog()
+    ui_show_dialog({
+        title = "System Monitor for Ruby OS",
+        body = F.build_system_summary_text() .. "\nMonitor running processes and system resource usage.",
+        icon = "dialog-information",
+        cancel_label = "Close",
+        confirm_label = "Copy Summary",
+        destructive = false,
+        on_confirm = "on_about_copy",
+    })
 end
 
 -- ----------------------------------------------------------------------------
@@ -2128,8 +2229,8 @@ end
 -- Navigation, View Switching & Action Helpers
 -- ----------------------------------------------------------------------------
 
-function F.set_inspector_open(open)
-    S.inspector_open = open
+function F.set_inspector_open(open, skip_save)
+    S.inspector_open = (open == true)
     if S.inspector_open then
         ui_remove_class("inspector-pane", "hidden")
         ui_set_icon("btn-toggle-info", "pane-hide-symbolic")
@@ -2138,6 +2239,31 @@ function F.set_inspector_open(open)
         ui_add_class("inspector-pane", "hidden")
         ui_set_icon("btn-toggle-info", "pane-show-symbolic")
         ui_remove_class("btn-toggle-info", "info-active")
+    end
+    F.sync_pref_items()
+    F.sync_menu_state()
+    if not skip_save then
+        F.save_prefs()
+    end
+end
+
+function F.set_cpu_mode(idx, skip_graph_render, skip_save)
+    if idx ~= 0 and idx ~= 1 then
+        return
+    end
+    S.cpu_mode = idx
+    ui_set_value("cpu-view-mode", idx)
+    if idx == 0 then
+        ui_set_active("cpu-graph-stack", "cpu-overall-pane")
+    else
+        ui_set_active("cpu-graph-stack", "cpu-cores-pane")
+    end
+    if not skip_graph_render and S.active_tab == 1 then
+        F.render_resource_hero_graphs()
+    end
+    F.sync_pref_items()
+    if not skip_save then
+        F.save_prefs()
     end
 end
 
@@ -2162,7 +2288,7 @@ function F.apply_tech_visibility()
     end
 end
 
-function F.set_show_tech(enabled)
+function F.set_show_tech(enabled, skip_save)
     S.show_tech = (enabled == true)
     S.last_insp_caps_pid = nil
     F.apply_tech_visibility()
@@ -2173,6 +2299,11 @@ function F.set_show_tech(enabled)
         F.update_resource_views(S.last_telem)
     elseif S.active_tab == 1 then
         F.render_resource_hero_graphs()
+    end
+    F.sync_pref_items()
+    F.sync_menu_state()
+    if not skip_save then
+        F.save_prefs()
     end
 end
 
@@ -2349,17 +2480,7 @@ function on_res_nav_net()     F.select_resource(4, false) end
 function on_res_nav_display() F.select_resource(5, false) end
 
 function on_cpu_view_change(idx)
-    if idx ~= 0 and idx ~= 1 then
-        return
-    end
-    S.cpu_mode = idx
-    ui_set_value("cpu-view-mode", idx)
-    if idx == 0 then
-        ui_set_active("cpu-graph-stack", "cpu-overall-pane")
-    else
-        ui_set_active("cpu-graph-stack", "cpu-cores-pane")
-    end
-    F.render_resource_hero_graphs()
+    F.set_cpu_mode(idx, false, false)
 end
 
 function on_select_row(a, b)
@@ -2460,65 +2581,36 @@ end
 function on_open_menu()
     local pause_label = S.paused and "Resume Live Updates" or "Pause Live Updates"
     local pause_icon = S.paused and "media-playback-start-symbolic" or "media-playback-pause-symbolic"
-    local insp_label = S.inspector_open and "Hide Inspector Drawer" or "Show Inspector Drawer"
-    local insp_icon = S.inspector_open and "pane-hide-symbolic" or "pane-show-symbolic"
-    local tech_label = S.show_tech and "Hide Technical Details" or "Show Technical Details"
-    local tech_icon = S.show_tech and "object-select-symbolic" or "preferences-system-symbolic"
 
-    local items = {}
-    for i = 1, #C.SPEED_OPTIONS do
-        local opt = C.SPEED_OPTIONS[i]
-        table.insert(items, {
-            id = opt.id,
-            label = F.speed_item_label(opt.ms, opt.menu_label),
-            icon = F.speed_item_icon(opt.ms),
-        })
-    end
-    table.insert(items, "-")
-    table.insert(items, { id = "toggle_pause",     label = pause_label,            icon = pause_icon,              accel = "Ctrl+P" })
-    table.insert(items, { id = "toggle_inspector", label = insp_label,             icon = insp_icon,               accel = "Ctrl+I" })
-    table.insert(items, { id = "toggle_tech",      label = tech_label,             icon = tech_icon,               accel = "Ctrl+D" })
-    table.insert(items, { id = "rescan_storage",   label = "Refresh Storage Scan", icon = "drive-harddisk-symbolic", accel = "F5"   })
-    table.insert(items, "-")
-    table.insert(items, { id = "copy_summary",     label = "Copy System Summary",  icon = "edit-copy-symbolic" })
-    table.insert(items, { id = "about",            label = "About System Monitor", icon = "dialog-information-symbolic" })
+    local items = {
+        { id = "toggle_pause",   label = pause_label,            icon = pause_icon,                   accel = "Ctrl+P" },
+        { id = "refresh",        label = "Refresh",              icon = "view-refresh-symbolic",      accel = "Ctrl+R" },
+        { id = "rescan_storage", label = "Refresh Storage Scan", icon = "drive-harddisk-symbolic",    accel = "F5"     },
+        "-",
+        { id = "copy_summary",   label = "Copy System Summary",  icon = "edit-copy-symbolic" },
+        "-",
+        { id = "preferences",    label = "Preferences…",         icon = "preferences-system-symbolic", accel = "Ctrl+," },
+        { id = "about",          label = "About System Monitor", icon = "dialog-information-symbolic" },
+    }
 
     ui_show_menu("btn-menu", items, "on_menu_action", { placement = "bottom-end", offset = { 0, 4 } })
 end
 
 function on_menu_action(item_id)
-    for i = 1, #C.SPEED_OPTIONS do
-        if item_id == C.SPEED_OPTIONS[i].id then
-            F.set_sample_speed(C.SPEED_OPTIONS[i].ms)
-            return
-        end
-    end
     if item_id == "toggle_pause" then
         on_toggle_pause()
-    elseif item_id == "toggle_inspector" then
-        if S.active_tab ~= 0 then
-            F.switch_tab(0, false)
-            F.set_inspector_open(true)
-        else
-            on_toggle_inspector()
-        end
-    elseif item_id == "toggle_tech" then
-        on_toggle_tech()
+    elseif item_id == "refresh" then
+        on_refresh()
     elseif item_id == "rescan_storage" then
         on_rescan_storage()
     elseif item_id == "copy_summary" then
-        ui_clipboard_copy(F.build_system_summary_text())
-        ui_show_toast("Copied system summary")
+        on_about_copy()
+    elseif item_id == "preferences" then
+        if app ~= nil and app.open_preferences ~= nil then
+            app:open_preferences()
+        end
     elseif item_id == "about" then
-        ui_show_dialog({
-            title = "System Monitor for Ruby OS",
-            body = F.build_system_summary_text() .. "\nMonitor running processes and system resource usage.",
-            icon = "dialog-information",
-            cancel_label = "Close",
-            confirm_label = "Copy Summary",
-            destructive = false,
-            on_confirm = "on_about_copy",
-        })
+        F.open_about_dialog()
     end
 end
 
@@ -2547,6 +2639,10 @@ function on_key(key, mods)
 
     if ctrl and key == "q" then
         ui_close()
+    elseif ctrl and key == "," then
+        if app ~= nil and app.open_preferences ~= nil then
+            app:open_preferences()
+        end
     elseif key == "f5" or (ctrl and key == "r") then
         on_refresh()
     elseif key == "f10" then
@@ -2594,13 +2690,221 @@ function on_key(key, mods)
 end
 
 -- ============================================================================
--- Initial Load: Lightweight Startup on Processes View with 1s Live Sampling
+-- Global Menu Bar & Multi-Window Preferences (`app:menu`)
+-- ============================================================================
+
+function F.setup_global_menu()
+    if app == nil or app.menu == nil then
+        return
+    end
+
+    local pref_sample = {
+        section = "Sampling",
+        key = "sample_ms",
+        label = "Update Interval",
+        description = "How often live CPU, memory, and process metrics refresh",
+        type = "choice",
+        options = C.SPEED_CHOICE_LABELS,
+        value = F.speed_ms_to_choice_idx(S.sample_ms),
+        on_change = function(idx)
+            local ms = C.SPEED_CHOICE_MS[(idx or 1) + 1] or 1000
+            F.set_sample_speed(ms, false)
+        end,
+    }
+    local pref_tech = {
+        section = "Display",
+        key = "show_tech",
+        label = "Show Technical Details",
+        description = "Show Job Quota, Handles, VMAs, and Bundle Path in views",
+        type = "switch",
+        value = (S.show_tech == true),
+        on_change = function(v)
+            F.set_show_tech(v == true, false)
+        end,
+    }
+    local pref_inspector = {
+        key = "inspector_open",
+        label = "Process Inspector Drawer",
+        description = "Show the side inspector drawer for the selected process",
+        type = "switch",
+        value = (S.inspector_open == true),
+        on_change = function(v)
+            F.set_inspector_open(v == true, false)
+        end,
+    }
+    local pref_cores = {
+        key = "cpu_per_core",
+        label = "Show Per-Core CPU Bars",
+        description = "Display per-core logical CPU graphs in the Resources view",
+        type = "switch",
+        value = (S.cpu_mode == 1),
+        on_change = function(v)
+            F.set_cpu_mode(v and 1 or 0, false, false)
+        end,
+    }
+
+    S.pref_items = {
+        sample_ms = pref_sample,
+        show_tech = pref_tech,
+        inspector_open = pref_inspector,
+        cpu_per_core = pref_cores,
+    }
+
+    app:menu({
+        single_window = true,
+        about = function()
+            F.open_about_dialog()
+        end,
+        preferences = {
+            title = "System Monitor Preferences",
+            width = 480,
+            height = 380,
+            items = {
+                pref_sample,
+                pref_tech,
+                pref_inspector,
+                pref_cores,
+            },
+        },
+        help = {
+            title = "System Monitor Help",
+            sections = {
+                {
+                    heading = "Processes & Inspector",
+                    body = "Search live processes by name, PID, or role with Ctrl+F, click any column header to sort, and press Ctrl+I to toggle the Process Inspector drawer.",
+                },
+                {
+                    heading = "Live Resource Graphs",
+                    body = "Switch to the Resources tab (Ctrl+2) for live CPU, Memory, GeodeFS Storage, Network, and Display telemetry. Press Ctrl+P to pause or resume sampling.",
+                },
+                {
+                    heading = "Preferences & Technical Telemetry",
+                    body = "Open Preferences (Ctrl+,) to change the sampling interval, toggle per-core CPU graphs, or reveal Job Quota, Handles, VMAs, and Bundle Path details.",
+                },
+            },
+        },
+        standard = {
+            edit = {
+                undo = false,
+                redo = false,
+                cut = false,
+                paste = false,
+                select_all = false,
+                copy = {
+                    label = "Copy Process Details",
+                    shortcut = "Ctrl+C",
+                    on_action = function()
+                        on_copy_selected_details()
+                    end,
+                },
+                find = {
+                    label = "Find Process...",
+                    shortcut = "Ctrl+F",
+                    on_action = function()
+                        if S.active_tab ~= 0 then
+                            F.switch_tab(0, false)
+                        end
+                        ui_focus("proc-search")
+                    end,
+                },
+            },
+            view = {
+                refresh = {
+                    label = "Refresh",
+                    shortcut = "Ctrl+R",
+                    on_action = function()
+                        on_refresh()
+                    end,
+                },
+                sidebar = {
+                    label = "Process Inspector Drawer",
+                    shortcut = "Ctrl+I",
+                    checked = (S.inspector_open == true),
+                    on_action = function()
+                        if S.active_tab ~= 0 then
+                            F.switch_tab(0, false)
+                            F.set_inspector_open(true, false)
+                        else
+                            on_toggle_inspector()
+                        end
+                    end,
+                },
+            },
+        },
+        menus = {
+            {
+                id = "monitor",
+                title = "Monitor",
+                items = {
+                    {
+                        id = "processes",
+                        label = "Processes",
+                        shortcut = "Ctrl+1",
+                        on_action = function()
+                            F.switch_tab(0, false)
+                        end,
+                    },
+                    {
+                        id = "resources",
+                        label = "Resources",
+                        shortcut = "Ctrl+2",
+                        on_action = function()
+                            F.switch_tab(1, false)
+                        end,
+                    },
+                    { separator = true },
+                    {
+                        id = "pause",
+                        label = "Pause Live Updates",
+                        shortcut = "Ctrl+P",
+                        checked = (S.paused == true),
+                        on_action = function()
+                            on_toggle_pause()
+                        end,
+                    },
+                    {
+                        id = "tech",
+                        label = "Show Technical Details",
+                        shortcut = "Ctrl+D",
+                        checked = (S.show_tech == true),
+                        on_action = function()
+                            on_toggle_tech()
+                        end,
+                    },
+                    {
+                        id = "rescan_storage",
+                        label = "Refresh Storage Scan",
+                        shortcut = "F5",
+                        on_action = function()
+                            on_rescan_storage()
+                        end,
+                    },
+                    { separator = true },
+                    {
+                        id = "copy_summary",
+                        label = "Copy System Summary",
+                        on_action = function()
+                            on_about_copy()
+                        end,
+                    },
+                },
+            },
+        },
+    })
+    S.menu_ready = true
+end
+
+-- ============================================================================
+-- Initial Load: Persisted Preferences, Processes View & Live Sampling
 -- ============================================================================
 
 F.init_histories()
+F.load_prefs()
 F.apply_tech_visibility()
-F.set_inspector_open(true)
+F.set_inspector_open(S.inspector_open, true)
+F.set_cpu_mode(S.cpu_mode, true, true)
 F.select_resource(1, true)
 F.switch_tab(0, true)
 F.refresh_all(C.MAX_SCAN_DIRS_INIT)
 F.arm_timer()
+F.setup_global_menu()
